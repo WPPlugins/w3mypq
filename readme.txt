@@ -1,10 +1,10 @@
 === w3mypq ===
 Contributors: axewww
 Donate link: http://www.paypal.me/alessionanni/
-Tags: encryption, privacy, post-quantum, ml-kem, secure-file-sharing
+Tags: Encryption, privacy, post-quantum, ml-kem, secure-file-sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 1.0.0
+Stable tag: 2.0.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,12 +16,12 @@ Quantum-ready file encryption and sharing for WordPress using modern cryptograph
 
 w3mypq provides a privacy-focused file encryption and sharing tool for WordPress. Files are encrypted in the user's browser before upload using ML-KEM and AES-GCM.
 
-The plugin combines modern cryptographic standards with low-level binary packing, thread isolation, and forensic memory management. Its low-overhead, browser-based processing supports secure, post-quantum (PQ) file sharing between users. 
+The plugin combines modern cryptographic standards with low-level binary packing, thread isolation, and forensic memory management. Its low-overhead, browser-based processing, supports secure post-quantum file sharing between users.
 
 = Features =
 
 * Uses ML-KEM 1024 for post-quantum key encapsulation.
-* Supports ML-DSA signatures for sender verification.
+* Supports ML-DSA 87 signatures for sender verification.
 * Files are encrypted locally in the browser before upload.
 * Uses AES-GCM-256 for file encryption.
 * Uses SHA-512 for integrity verification.
@@ -30,9 +30,13 @@ The plugin combines modern cryptographic standards with low-level binary packing
 * Includes a guest mode for local encryption and decryption without storing files on the server.
 * Designed around current NIST post-quantum cryptography standards.
 
+= Admin Options =
+
+* Settings page managing maximum attachment sizes, user role permissions access, and dynamic file retention limits. WP admin -> Settings -> w3mypq
+
 = Help and Documentation =
 
-* [Online example](https://www.axew3.com/w3/w3mypq/)
+* [w3myPQ Online example](https://www.axew3.com/w3/w3mypq/)
 * [User guide](https://www.w3it.org/mypgp/how-to-use-w3mypq/)
 * [Documentation](https://www.w3it.org/mypgp/)
 
@@ -93,9 +97,21 @@ Registered users can encrypt files for one or more recipients. Recipients receiv
 
 The plugin includes a compiled version of the Noble post-quantum cryptography library.
 
+* [Noble on github](https://github.com/paulmillr/noble-post-quantum)
+
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 2.0.0 =
+*Release Date - 02 Jun, 2026*
+
+* Note: this immediate major update to 2.0 version require to change custom HTML/CSS files is used.
+* Add: High-capacity file uploads processed seamlessly via an isolated binary slicing chunk loop.
+* Add: Dedicated administrative settings page managing maximum attachment sizes, user role permissions access gating, and dynamic file retention limits.
+* Fix: Send out email only when required.
+* Fix/Add: Migration of temporary tracking tokens to the high-performance WordPress Transients API instead of regular options.
+
 
 = 1.0.0 =
 

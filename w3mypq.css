@@ -628,6 +628,34 @@ text-align:center;
 }
 
 
+ .w3mypq-vault-bar-track {
+ width: 100%;
+ max-width: 400px;
+ height: 12px;
+ background-color: #f1f1f1;
+ border-radius: 6px;
+ margin: 15px auto;
+ overflow: hidden;
+ border: 1px solid #ccc;
+ box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.w3mypq-vault-bar-fill {
+ width: 0%;
+ height: 100%;
+ background-color: #0073aa; /* Standard WordPress Core Blue */
+ transition: width 0.3s ease-in-out;
+ background-image: linear-gradient(45deg, rgba(255,255,255,0.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.15) 75%, transparent 75%, transparent);
+ background-size: 40px 40px;
+ animation: w3mypqBarStripes 2s linear infinite;
+}
+
+@keyframes w3mypqBarStripes {
+ from { background-position: 40px 0; }
+ to { background-position: 0 0; }
+}
+
+
 .select-display-wrapper {
     position: relative;
     display: none;

@@ -2,8 +2,8 @@
 /**
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
- * Description: encryption, privacy, post-quantum, ml-kem, secure-file-sharing.
- * Version: 1.0.0
+ * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
+ * Version: 2.0.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -41,7 +41,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '1.0';
+    private $version = '2.0';
 
     public function __construct() {
 
@@ -63,7 +63,8 @@ class W3MYPQ_Handler {
         add_action( 'w3mypq_cleanup_hook', array( $this, 'w3mypq_purge_old_files' ) );
 
         add_filter( 'upload_mimes', array( $this, 'w3mypq_allow_custom_uploads' ) );
-
+        add_action( 'admin_menu', array( $this, 'w3mypq_add_settings_page' ) );
+        add_action( 'admin_init', array( $this, 'w3mypq_register_settings' ) );
     }
 
    function w3mypq_allow_custom_uploads( $mimes ) {
@@ -97,6 +98,8 @@ class W3MYPQ_Handler {
             // Gather all the data we previously had in the header block
             $page_id = get_queried_object_id();
             $sender_pub_mldsa = '';
+            // Get w3myPQ options
+            $w3mypq_options = get_option( 'w3mypq_options' );
 
             if ( isset($_GET['w3download']) && isset($_GET['key']) ) {
                 if ( isset($_GET['sid']) ) {
@@ -114,6 +117,10 @@ class W3MYPQ_Handler {
             $public_key_mlkem = get_user_meta( $current_user->ID, 'w3mypq_public_mlkem', true );
             $public_key_mldsa = get_user_meta( $current_user->ID, 'w3mypq_public_mldsa', true );
 
+            $custom_max_mb = isset( $w3mypq_options['max_upload_size'] ) ? absint( $w3mypq_options['max_upload_size'] ) : 0;
+            $max_vault_file_bytes = ( $custom_max_mb > 0 ) ? ( $custom_max_mb * 1024 * 1024 ) : $limit;
+            $max_allowed_recipients = isset( $w3mypq_options['max_recipients'] ) ? absint( $w3mypq_options['max_recipients'] ) : 10;
+
             // Safely package and localize the config object directly onto our core script
             // WordPress will automatically handle escaping, json encoding, and variable translation safely.
             wp_localize_script( 'w3mypq-core', 'w3mypqConfig', array(
@@ -130,6 +137,8 @@ class W3MYPQ_Handler {
                 'max_upload_human'    => $limit_human,
                 'sender_pub_mldsa'    => $sender_pub_mldsa,
                 'w3mypqPermalink'     => esc_url_raw( get_permalink( $page_id ) ),
+                'max_vault_file_size' => (int)$max_vault_file_bytes,
+                'max_recipients'      => (int)$max_allowed_recipients,
             ));
         }
     }
@@ -169,12 +178,16 @@ function w3mypq_enqueue_style() {
     $path = $upload_dir['basedir'] . '/w3mypq_vault/';
 
     if ( is_dir($path) ) {
+      $options = get_option( 'w3mypq_options' );
+       // Isolate the retention hours setting (fall back to 48 hours if empty)
+      $retention_hours = isset( $options['file_retention'] ) ? absint( $options['file_retention'] ) : 48;
+      $expiration_threshold = $retention_hours * HOUR_IN_SECONDS;
+
         foreach ( glob("$path/*.txt") as $file ) {
-            // If file is older than 24 hours (86400 seconds)
-            // If file is older than 48 hours (172800 seconds)
-            if ( time() - filemtime($file) > 172800 ) {
+            if ( time() - filemtime($file) > $expiration_threshold ) {
                 wp_delete_file($file);
-                delete_option('w3mypq_token_'. basename($file));
+                $file_base_name = pathinfo( $file, PATHINFO_FILENAME );
+                delete_transient( 'w3mypq_token_' . $file_base_name );
             }
         }
     }
@@ -187,8 +200,40 @@ public function w3mypq_getBody_short() {
 
   if ( $this->should_load() ) {
 
-    $custom_plugin_dir = WP_PLUGIN_DIR . '/w3mypq-custom/w3mypq_body.html';
-    $default_file = W3MYPQ_PLUGIN_DIR . 'w3mypq_body.html';
+   $custom_plugin_dir = WP_PLUGIN_DIR . '/w3mypq-custom/w3mypq_body.html';
+   $default_file = W3MYPQ_PLUGIN_DIR . 'w3mypq_body.html';
+
+   $options = get_option( 'w3mypq_options' );
+   // Grant access to admins in any case and despite options
+   #$allowed_roles = !empty( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
+   $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
+
+        $current_user = wp_get_current_user();
+
+        // Extract roles (if guest, array will be empty)
+        $user_roles = (array) $current_user->roles;
+
+
+
+        // Check if the user has any matching role in the allowed list
+        $has_access = false;
+        foreach ( $user_roles as $role ) {
+            if ( in_array( $role, $allowed_roles, true ) ) {
+                $has_access = true;
+                break;
+            }
+        }
+
+        // If guests allowed, then all groups allowed
+        if ( in_array( 'guest', $allowed_roles, true ) ) {
+             $has_access = true;
+        }
+
+        // If user permissions not allowed
+        if ( ! $has_access ) {
+            return '<div class="w3mypq-notice"><p>' . esc_html__( 'You do not have permission to access the encryption vault.', 'w3mypq' ) . '</p></div>';
+        }
+
 
     if ( file_exists( $custom_plugin_dir ) ) {
         ob_start();
@@ -243,7 +288,28 @@ register_rest_route( 'w3mypq/v1', '/store-file', array(
 
     'permission_callback' => function( $request ) {
         if ( ! is_user_logged_in() ) {
-         return new WP_Error( 'rest_forbidden', __( 'You must be logged in to upload payloads.', 'w3mypq' ), array( 'status' => 401 ) );
+            return new WP_Error( 'rest_forbidden', __( 'You must be logged in to upload files.', 'w3mypq' ), array( 'status' => 401 ) );
+        }
+
+         // --- Restrictive Gatekeeper Check ---
+        $options       = get_option( 'w3mypq_options' );
+        $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
+        $current_user  = wp_get_current_user();
+        $user_roles    = (array) $current_user->roles;
+
+        $is_allowed = false;
+        foreach ( $user_roles as $role ) {
+            if ( in_array( $role, $allowed_roles, true ) ) {
+                $is_allowed = true;
+                break;
+            }
+        }
+
+        # Guests 0 -Never allowed
+        $is_allowed = $current_user->ID < 1 ? false : $is_allowed;
+
+        if ( ! $is_allowed ) {
+            return new WP_Error( 'rest_forbidden', __( 'You are not allowed to upload files this way using w3mypq.', 'w3mypq' ), array( 'status' => 401 ) );
         }
 
         if ( current_user_can( 'upload_files' ) ) {
@@ -304,14 +370,13 @@ register_rest_route( 'w3mypq/v1', '/get-encrypted-content', array(
 
 
 public function get_encrypted_content( $request ) {
-    $filename    = sanitize_file_name( $request->get_param( 'file' ) );
-    $token       = sanitize_text_field( $request->get_param( 'key' ) );
-    $saved_token = get_option( 'w3mypq_token' . $filename );
+    $filename = sanitize_file_name( $request->get_param( 'file' ) );
+    $token    = sanitize_text_field( $request->get_param( 'key' ) );
 
     $file_base_name = pathinfo( $filename, PATHINFO_FILENAME );
 
-    // Look up using the base name, appended with the raw extension of our upload script explicitly saves
-    $saved_token = get_option( 'w3mypq_token_' . $file_base_name . '.txt' );
+    // Reads from temporary transient cache instead of option table
+    $saved_token = get_transient( 'w3mypq_token_' . $file_base_name );
 
  if ( $saved_token && $saved_token === $token ) {
         $upload_dir = wp_upload_dir();
@@ -352,7 +417,6 @@ public function get_encrypted_content( $request ) {
 }
 
 
-
 public function send_emails( $request ) {
 
     // Grab parameters safely from the request object
@@ -363,7 +427,7 @@ public function send_emails( $request ) {
     $sender_name   = $current_user->display_name;
 
     if ( empty( $unames ) ) {
-     return new WP_Error( 'no_users', __( 'No users were provided, and no emails were sent.', 'w3mypq' ), array( 'status' => 400 ) );
+     return new WP_Error( 'no_users', __( 'No users were provided, and no emails were sent.', 'w3mypq' ), array( 'status' => 404 ) );
     }
 
     // CONTEXT-SPECIFIC SANITIZATION & DECODING
@@ -491,7 +555,7 @@ public function w3mypq_save_profile_key_field( $user_id ) {
 
     // Only allow users who can edit this user to save the key
     if ( ! current_user_can( 'edit_user', $user_id ) ) {
-     return new WP_Error( 'no_permission', __( 'You cannot save the Public key for this user.', 'w3mypq' ), array( 'status' => 400 ) );
+        return new WP_Error( 'no_permission', __( 'You cannot save the Public key for this user.', 'w3mypq' ), array( 'status' => 400 ) );
     }
 
     if ( isset( $_POST['w3mypq_public_mlkem'] ) ) {
@@ -509,76 +573,137 @@ public function handle_encrypted_upload( $request ) {
     $params = $request->get_body_params();
     $files  = $request->get_file_params();
 
-    // Basic validation
+    // Core Structural Validation
     if ( empty( $files['w3_encrypted_payload'] ) ) {
-     return new WP_Error( 'no_file', __( 'No file uploaded.', 'w3mypq' ), array( 'status' => 400 ) );
+        return new WP_Error( 'no_file', __( 'No file uploaded.', 'w3mypq' ), array( 'status' => 400 ) );
     }
 
-    $raw_file = $files['w3_encrypted_payload'];
+    $raw_file  = $files['w3_encrypted_payload'];
+    $permalink = isset( $params['w3_mypgpPermalink'] ) ? esc_url_raw( $params['w3_mypgpPermalink'] ) : home_url();
+    $uid       = absint( get_current_user_id() );
 
+    // Extract Chunk Metadata Parameters Safely
+    $file_uuid    = isset( $params['file_uuid'] ) ? sanitize_key( $params['file_uuid'] ) : '';
+    $chunk_index  = isset( $params['chunk_index'] ) ? absint( $params['chunk_index'] ) : 0;
+    $total_chunks = isset( $params['total_chunks'] ) ? absint( $params['total_chunks'] ) : 1;
+
+    if ( empty( $file_uuid ) ) {
+        return new WP_Error( 'missing_uuid', __( 'Missing chunk tracking identifier payload.', 'w3mypq' ), array( 'status' => 400 ) );
+    }
+
+    // Strict Extension Inspection Validation Block
     $file_ext = strtolower( pathinfo( $raw_file['name'], PATHINFO_EXTENSION ) );
-    if ( $file_ext !== 'w3mypq' ) { // Removed the leading dot
-     return new WP_Error( 'invalid_type', __( 'Security error: Only .w3mypq files are permitted.', 'w3mypq' ), array( 'status' => 403 ) );
+    if ( $file_ext !== 'w3mypq' ) {
+        return new WP_Error( 'invalid_type', __( 'Security error: Only .w3mypq files are permitted.', 'w3mypq' ), array( 'status' => 403 ) );
     }
 
-    // WordPress file handling
-    if ( ! function_exists( 'wp_handle_upload' ) ) {
-        require_once ABSPATH . 'wp-admin/includes/file.php';
+    // --- DYNAMIC MAXIMUM FILE SIZE CEILING SECURITY CHECK ---
+    $w3_options    = get_option( 'w3mypq_options' );
+    $custom_max_mb = isset( $w3_options['max_upload_size'] ) ? absint( $w3_options['max_upload_size'] ) : 0;
+
+    if ( $custom_max_mb > 0 ) {
+        $max_allowed_bytes = $custom_max_mb * 1024 * 1024;
+        // Verify the entire batch allocation size parameter passed
+        $total_file_size = isset( $params['total_file_size'] ) ? absint( $params['total_file_size'] ) : $raw_file['size'];
+
+        if ( $total_file_size > $max_allowed_bytes ) {
+            return new WP_Error( 'file_too_large', sprintf( __( 'Security error: File size exceeds the limit of %d MB allowed by the administrator.', 'w3mypq' ), $custom_max_mb ), array( 'status' => 403 ) );
+        }
     }
+    // --- END OF SIZE CHECK SECURITY BLOCK ---
 
-    // 'test_type' => true forces WordPress to verify the mime-type matches the extension
-    $upload_overrides = array( 'test_form' => false, 'test_type' => true );
-    $move_file = wp_handle_upload( $raw_file, $upload_overrides );
-
-    if ( isset( $move_file['error'] ) ) {
-        return new WP_Error( 'upload_error', $move_file['error'], array( 'status' => 500 ) );
-    }
-
-    //  Prepare Secure Vault
-    $upload_dir = wp_upload_dir();
-    $vault_path = $upload_dir['basedir'] . '/w3mypq_vault';
-
-    if ( ! file_exists( $vault_path ) ) {
-        wp_mkdir_p( $vault_path );
-        // Ensure the directory is inaccessible from the web
-        file_put_contents( $vault_path . '/.htaccess', "Deny from all" );
-    }
-
-    // Move to Vault
+    // Initialize Core Filesystem Interceptor Layer
+    require_once ABSPATH . 'wp-admin/includes/file.php';
     if ( ! WP_Filesystem() ) {
-        return new WP_Error( 'fs_error', 'Filesystem error.', array( 'status' => 500 ) );
+      return new WP_Error( 'fs_error', __( 'Filesystem error initializing subsystems.', 'w3mypq' ), array( 'status' => 500 ) );
     }
     global $wp_filesystem;
 
-    $filename    = 'msg_' . time() . '_' . wp_generate_password( 8, false ) . '.txt';
-    $destination = $vault_path . '/' . $filename;
+    $upload_dir   = wp_upload_dir();
+    $staging_path = $upload_dir['basedir'] . '/w3mypq_staging';
+    $vault_path   = $upload_dir['basedir'] . '/w3mypq_vault';
 
-    if ( $wp_filesystem->move( $move_file['file'], $destination, true ) ) {
-
-        // Use third parameter 'false' to prevent autoloading this option
-        update_option( 'w3mypq_token_' . $filename, wp_generate_password( 32, false ), false );
-
-        $permalink = isset( $params['w3_mypgpPermalink'] ) ? esc_url_raw( $params['w3_mypgpPermalink'] ) : home_url();
-        $uid       = get_current_user_id();
-
-        $raw_link      = $permalink . "?w3download=$filename&key=" . get_option( 'w3mypq_token_' . $filename ) . "&sid=$uid";
-        $download_link = wp_nonce_url( $raw_link, 'w3_download_action' );
-
-        return rest_ensure_response( array(
-            'success'       => true,
-            'message'       => 'Encrypted file received and saved inside secure vault!',
-            'download_link' => esc_url_raw( $download_link ),
-        ) );
+    // Establish Protected Storage Folders
+    if ( ! file_exists( $staging_path ) ) {
+        wp_mkdir_p( $staging_path );
+        $wp_filesystem->put_contents( $staging_path . '/.htaccess', "Deny from all" );
     }
 
-     return new WP_Error( 'save_fail', __( 'Could not save file inside secure vault folder.', 'w3mypq' ), array( 'status' => 500 ) );
+    $staging_file = $staging_path . '/' . sanitize_file_name( $file_uuid ) . '.part';
+
+    // Extract raw current chunk data via abstracted filesystem tools
+    $incoming_chunk_data = $wp_filesystem->get_contents( $raw_file['tmp_name'] );
+    if ( false === $incoming_chunk_data ) {
+        return new WP_Error( 'read_fail', __( 'Could not parse incoming data frame.', 'w3mypq' ), array( 'status' => 500 ) );
+    }
+
+    // FIX: REPLACED MEMORY ALLOCATION STACK OVERFLOW WITH STREAM APPEND POINTER ON LOCAL DISK
+    // Note: Native low-level stream methods are used intentionally because loading large files
+    // into memory via $wp_filesystem->get_contents() breaks the PHP memory_limit threshold on the server.
+    $mode = ( 0 === $chunk_index ) ? 'wb' : 'ab';
+    $file_handle = @fopen( $staging_file, $mode );
+
+    if ( ! $file_handle ) {
+      return new WP_Error( 'write_fail', __( 'Staging assembly pipeline failure.', 'w3mypq' ), array( 'status' => 500 ) );
+    }
+    @fwrite( $file_handle, $incoming_chunk_data );
+    @fflush( $file_handle ); // Force-writes the buffer directly to disk immediately
+    @fclose( $file_handle );
+
+    // Clear the current transient chunk workspace footprint cleanly
+    $wp_filesystem->delete( $raw_file['tmp_name'] );
+
+    // Reconstruct File System Object Upon Final Segment Arrival
+    if ( $chunk_index === ( $total_chunks - 1 ) ) {
+        if ( ! file_exists( $vault_path ) ) {
+            wp_mkdir_p( $vault_path );
+            $wp_filesystem->put_contents( $vault_path . '/.htaccess', "Deny from all" );
+        }
+
+        $token          = wp_generate_password( 32, false );
+        $filename       = 'msg_' . time() . '_' . wp_generate_password( 8, false ) . '.txt';
+        $destination    = $vault_path . '/' . $filename;
+        $file_base_name = pathinfo( $filename, PATHINFO_FILENAME );
+        $current_user   = wp_get_current_user();
+        $uid            = $current_user->ID;
+
+        if ( $wp_filesystem->move( $staging_file, $destination, true ) ) {
+
+            // Forcefully deletes the temporary staging part file from disk
+            $wp_filesystem->delete( $staging_file );
+
+            // Is $w3_options data mapping array is valid before checking the index? Fallback to 48
+            $retention_hours = ( isset( $w3_options['file_retention'] ) && ! empty( $w3_options['file_retention'] ) ) ? absint( $w3_options['file_retention'] ) : 48;
+            $expiration_seconds = $retention_hours * HOUR_IN_SECONDS;
+
+            // Replaced update_option with dynamic transient key (36 characters total length)
+            set_transient( 'w3mypq_token_' . $file_base_name, $token, $expiration_seconds );
+
+            $raw_link      = $permalink . "?w3download=$filename&key=$token&sid=$uid";
+            $download_link = wp_nonce_url( $raw_link, 'w3_download_action' );
+
+            return rest_ensure_response( array(
+                'success'       => true,
+                'message'       => 'Encrypted file fully reconstructed inside vault!',
+                'download_link' => esc_url_raw( $download_link ),
+            ) );
+        }
+
+       return new WP_Error( 'assembly_fail', __( 'Assembled asset transfer failed.', 'w3mypq' ), array( 'status' => 500 ) );
+    }
+
+    // Keep intermediate chunks processing response active
+    return rest_ensure_response( array(
+        'success' => true,
+        'message' => sprintf( 'Chunk %d received successfully.', $chunk_index ),
+    ) );
 }
 
 
 
 public function get_wp_users( $request ) {
 
-    // FIX: Context-specific sanitization for structural search strings
+    // Context-specific sanitization for structural search strings
     $search_term = sanitize_text_field( $request->get_param( 'search' ) );
 
     $args = array(
@@ -610,17 +735,20 @@ public function get_wp_users( $request ) {
 
     $uidsAry = $request->get_param( 'uidsAry' );
 
-    // FIX: Add translation formatting capability to response blocks
+    //  Add translation formatting capability to response blocks
     if ( ! is_array( $uidsAry ) ) {
-        return new WP_Error( 'invalid_data', __( 'UIDs must be an array', 'w3mypq' ), array( 'status' => 400 ) );
+        return new WP_Error( 'invalid_data', __( 'uids must be an array', 'w3mypq' ), array( 'status' => 400 ) );
     }
 
-    # Force MAX 5 recipients // Offer option
-    if ( count( $uidsAry ) > 5 ) {
-        $uidsAry = array_slice( $uidsAry, 0, 5 );
+    $w3_options = get_option( 'w3mypq_options' );
+    // Fetch user preferences, falling back safely to 10 if empty
+    $max_allowed_recipients = isset( $w3_options['max_recipients'] ) ? absint( $w3_options['max_recipients'] ) : 10;
+
+    if ( count( $uidsAry ) > $max_allowed_recipients ) {
+        $uidsAry = array_slice( $uidsAry, 0, $max_allowed_recipients );
     }
 
-    // FIX: Use absint instead of intval to validate positive database identifiers
+    // Use absint instead of intval to validate positive database identifiers
     $uids    = array_map( 'absint', $uidsAry );
     $results = array();
 
@@ -644,6 +772,195 @@ public function get_wp_users( $request ) {
     return new WP_REST_Response( $results, 200 );
  }
 
+
+# ADMINISTRATION SIDE CODE
+
+
+    public function w3mypq_add_settings_page() {
+        add_options_page(
+            __( 'w3myPQ Settings', 'w3mypq' ),
+            __( 'w3myPQ', 'w3mypq' ),
+            'manage_options',
+            'w3mypq-settings',
+            array( $this, 'w3mypq_render_settings_page' ) // FIX: Converted to class array target
+        );
+    }
+
+    /**
+     * Register Settings, Sections, and Fields
+     */
+    public function w3mypq_register_settings() {
+        register_setting(
+            'w3mypq_settings_group',
+            'w3mypq_options',
+            array(
+                'sanitize_callback' => array( $this, 'w3mypq_sanitize_settings' ),
+                 'default'         => array(
+                 'max_upload_size' => '2',
+                 'allowed_roles'   => array( 'administrator' ),
+                 'file_retention'  => '48',
+                 'max_recipients'  => '10' // Safe default fallback of 10 recipients
+                )
+            )
+        );
+
+        add_settings_section(
+            'w3mypq_main_section',
+            __( 'Configure the encryption module', 'w3mypq' ),
+            array( $this, 'w3mypq_section_text_callback' ),
+            'w3mypq-settings'
+        );
+
+        // Max Upload Size
+        add_settings_field(
+            'w3mypq_max_upload_size_field',
+            __( 'Max Encrypted File Size (MB)', 'w3mypq' ),
+            array( $this, 'w3mypq_max_upload_size_render' ),
+            'w3mypq-settings',
+            'w3mypq_main_section'
+        );
+
+        // Allowed User Groups / Roles
+        add_settings_field(
+            'w3mypq_allowed_roles_field',
+            __( 'Allowed User Groups', 'w3mypq' ),
+            array( $this, 'w3mypq_allowed_roles_render' ),
+            'w3mypq-settings',
+            'w3mypq_main_section'
+        );
+
+        add_settings_field(
+            'w3mypq_file_retention_field',
+            __( 'File Retention Period (Hours)', 'w3mypq' ),
+            array( $this, 'w3mypq_file_retention_render' ),
+            'w3mypq-settings',
+            'w3mypq_main_section'
+        );
+
+        add_settings_field(
+           'w3mypq_max_recipients_field',
+           __( 'Maximum Recipients per File', 'w3mypq' ),
+           array( $this, 'w3mypq_max_recipients_render' ),
+           'w3mypq-settings',
+           'w3mypq_main_section'
+    );
+    }
+
+
+    public function w3mypq_section_text_callback() {
+     echo '<p>' . esc_html__( 'Options:', 'w3mypq' ) . '</p>';
+    }
+
+    /**
+     * Render Fields
+     */
+    public function w3mypq_max_upload_size_render() {
+        $options = get_option( 'w3mypq_options' );
+        $val = isset( $options['max_upload_size'] ) ? $options['max_upload_size'] : '10';
+
+        echo '<input type="number" name="w3mypq_options[max_upload_size]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
+        echo '<span class="description">' . esc_html__( 'Specify the maximum allowable encrypted file size in Megabytes (MB) that will be stored on the server.', 'w3mypq' ) . '</span>';
+    }
+
+    public function w3mypq_allowed_roles_render() {
+        $options = get_option( 'w3mypq_options' );
+        $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array();
+
+        // Get all available WordPress roles
+        $wp_roles = wp_roles()->get_names();
+
+        echo '<fieldset>';
+        foreach ( $wp_roles as $role_key => $role_name ) {
+            $checked = in_array( $role_key, $allowed_roles ) ? 'checked="checked"' : '';
+            echo '<label style="display:block; margin-bottom:5px;">';
+            echo '<input type="checkbox" name="w3mypq_options[allowed_roles][]" value="' . esc_attr( $role_key ) . '" ' . $checked . ' /> ';
+            echo esc_html( translate_user_role( $role_name ) );
+            echo '</label>';
+        }
+
+        $guest_checked = in_array( 'guest', $allowed_roles, true ) ? 'checked="checked"' : '';
+        echo '<label style="display:block; margin-bottom:5px; font-weight: bold;">';
+        echo '<input type="checkbox" name="w3mypq_options[allowed_roles][]" value="guest" ' . $guest_checked . ' /> ';
+        echo esc_html__( 'Public Guests (Logged-Out Visitors): Not allowed to save files or add recipients. Enabling this option allows all groups.', 'w3mypq' );
+        echo '</label>';
+
+        echo '</fieldset>';
+    }
+
+    /**
+     * Data Sanitization & Validation
+     */
+    public function w3mypq_sanitize_settings( $input ) {
+        $sanitized = array();
+
+        // Sanitize Max Upload Size (must be a positive integer)
+        if ( isset( $input['max_upload_size'] ) ) {
+            $sanitized['max_upload_size'] = absint( $input['max_input_size'] ?? $input['max_upload_size'] );
+        }
+
+        // Sanitize Allowed Roles (must map to valid registered roles)
+   $sanitized['allowed_roles'] = array();
+    if ( isset( $input['allowed_roles'] ) && is_array( $input['allowed_roles'] ) ) {
+        $valid_roles = wp_roles()->get_names();
+        foreach ( $input['allowed_roles'] as $role ) {
+            // Allow 'guest', if it set, to pass through the security filter array successfully
+            if ( 'guest' === $role || array_key_exists( $role, $valid_roles ) ) {
+                $sanitized['allowed_roles'][] = sanitize_key( $role );
+            }
+        }
+    }
+
+        if ( isset( $input['file_retention'] ) ) {
+         $sanitized['file_retention'] = absint( $input['file_retention'] );
+        }
+
+        if ( isset( $input['max_recipients'] ) ) {
+         $sanitized['max_recipients'] = absint( $input['max_recipients'] );
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * Render Form Wrap
+     */
+    public function w3mypq_render_settings_page() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        ?>
+        <div class="wrap">
+            <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+            <form action="options.php" method="post">
+                <?php
+                settings_fields( 'w3mypq_settings_group' );
+                do_settings_sections( 'w3mypq-settings' );
+                submit_button();
+                ?>
+            </form>
+        </div>
+        <?php
+    }
+
+    public function w3mypq_file_retention_render() {
+        $options = get_option( 'w3mypq_options' );
+        $val = isset( $options['file_retention'] ) ? absint( $options['file_retention'] ) : '48';
+
+        echo '<input type="number" name="w3mypq_options[file_retention]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
+        echo '<span class="description">' . esc_html__( 'How many hours encrypted files should be kept before the daily cron task purges them completely from the server.', 'w3mypq' ) . '</span>';
+    }
+
+    public function w3mypq_max_recipients_render() {
+        $options = get_option( 'w3mypq_options' );
+        $val = isset( $options['max_recipients'] ) ? absint( $options['max_recipients'] ) : '10';
+
+        echo '<input type="number" name="w3mypq_options[max_recipients]" value="' . esc_attr( $val ) . '" min="1" max="100" step="1" class="small-text" /> ';
+        echo '<span class="description">' . esc_html__( 'Maximum allowable recipients per encrypted file entry to protect server email queues.', 'w3mypq' ) . '</span>';
+    }
+
+# END ADMINISTRATION SIDE CODE
+
+
 }
 
-new W3MYPQ_Handler();
+new W3MYPQ_Handler();
