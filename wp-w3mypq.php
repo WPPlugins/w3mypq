@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 2.0.0
+ * Version: 2.1.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -41,7 +41,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '2.0';
+    private $version = '2.1';
 
     public function __construct() {
 
@@ -108,6 +108,22 @@ class W3MYPQ_Handler {
                 }
             }
 
+           // Calculate dynamic remaining daily bytes allocation
+            $daily_quota_mb = isset( $w3mypq_options['daily_quota'] ) ? absint( $w3mypq_options['daily_quota'] ) : 100;
+            $quota_bytes_limit = $daily_quota_mb * 1024 * 1024;
+
+            $current_user = wp_get_current_user();
+            $quota_tracking_key = 'w3mypq_quota_user_' . (int)$current_user->ID;
+            $current_usage_bytes = absint( get_transient( $quota_tracking_key ) );
+
+    // error_log('DEBUGLOG -> $daily_quota_mb: ' .$daily_quota_mb);
+    // error_log('DEBUGLOG -> $quota_bytes_limit: ' .$quota_bytes_limit);
+    // error_log('DEBUGLOG -> $current_usage_bytes: ' .$current_usage_bytes);
+
+
+           // Remaining allocation bytes available (force minimum of 0 if exceeded)
+            $remaining_quota_bytes = max( 0, $quota_bytes_limit - $current_usage_bytes );
+
             $max_upload  = wp_convert_hr_to_bytes( ini_get( 'upload_max_filesize' ) );
             $max_post    = wp_convert_hr_to_bytes( ini_get( 'post_max_size' ) );
             $limit       = min( $max_upload, $max_post );
@@ -139,6 +155,7 @@ class W3MYPQ_Handler {
                 'w3mypqPermalink'     => esc_url_raw( get_permalink( $page_id ) ),
                 'max_vault_file_size' => (int)$max_vault_file_bytes,
                 'max_recipients'      => (int)$max_allowed_recipients,
+                'remaining_quota'     => (int)$remaining_quota_bytes,
             ));
         }
     }
@@ -597,9 +614,41 @@ public function handle_encrypted_upload( $request ) {
         return new WP_Error( 'invalid_type', __( 'Security error: Only .w3mypq files are permitted.', 'w3mypq' ), array( 'status' => 403 ) );
     }
 
+    $w3mypq_options = get_option( 'w3mypq_options' );
+
+    // --- START OF DAILY USER STORAGE QUOTA SECURITY CHECK BLOCK ---
+    // Only enforce rolling limits for authenticated profiles (Guests cannot write to disk)
+    if ( $uid > 0 ) {
+        $daily_quota_setting_mb = isset( $w3mypq_options['daily_quota'] ) ? absint( $w3mypq_options['daily_quota'] ) : 100;
+
+        if ( $daily_quota_setting_mb > 0 ) {
+            $quota_max_allowed_bytes = $daily_quota_setting_mb * 1024 * 1024;
+
+            // Query current day memory cache allocation timeline parameters footprint safely
+            $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
+            $current_usage_bytes_logged   = absint( get_transient( $quota_tracking_transient_key ) );
+
+            // Gather incoming payload allocation weight
+            $incoming_payload_size = isset( $params['total_file_size'] ) ? absint( $params['total_file_size'] ) : $raw_file['size'];
+
+            // Handshake check: Block pipeline loop before memory or storage space gets eaten up
+            if ( ( $current_usage_bytes_logged + $incoming_payload_size ) > $quota_max_allowed_bytes ) {
+                return new WP_Error(
+                    'quota_exhausted',
+                    sprintf(
+                        __( 'Security error: You have exceeded your daily storage allocation limit. Remaining upload bandwidth for today: %s.', 'w3mypq' ),
+                        size_format( max( 0, $quota_max_allowed_bytes - $current_usage_bytes_logged ) )
+                    ),
+                    array( 'status' => 403 )
+                );
+            }
+        }
+    }
+    // --- END OF DAILY USER QUOTA CHECK BLOCK ---
+
     // --- DYNAMIC MAXIMUM FILE SIZE CEILING SECURITY CHECK ---
-    $w3_options    = get_option( 'w3mypq_options' );
-    $custom_max_mb = isset( $w3_options['max_upload_size'] ) ? absint( $w3_options['max_upload_size'] ) : 0;
+
+    $custom_max_mb = isset( $w3mypq_options['max_upload_size'] ) ? absint( $w3mypq_options['max_upload_size'] ) : 0;
 
     if ( $custom_max_mb > 0 ) {
         $max_allowed_bytes = $custom_max_mb * 1024 * 1024;
@@ -672,8 +721,27 @@ public function handle_encrypted_upload( $request ) {
             // Forcefully deletes the temporary staging part file from disk
             $wp_filesystem->delete( $staging_file );
 
-            // Is $w3_options data mapping array is valid before checking the index? Fallback to 48
-            $retention_hours = ( isset( $w3_options['file_retention'] ) && ! empty( $w3_options['file_retention'] ) ) ? absint( $w3_options['file_retention'] ) : 48;
+           // --- START CONSOLIDATED STORAGE TRACKING LOG ---
+            if ( $uid > 0 ) {
+                $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
+                $current_usage_bytes_logged   = absint( get_transient( $quota_tracking_transient_key ) );
+
+                // Read the actual finished file size footprint directly from disk storage
+                $final_assembled_file_size_bytes = @filesize( $destination );
+
+                if ( $final_assembled_file_size_bytes > 0 ) {
+                    // Update rolling 24-hour limit marker dynamically using cache memory transients
+                    set_transient(
+                        $quota_tracking_transient_key,
+                        $current_usage_bytes_logged + $final_assembled_file_size_bytes,
+                        DAY_IN_SECONDS
+                    );
+                }
+            }
+            // --- END CONSOLIDATED STORAGE TRACKING LOG ---
+
+            // Is $w3mypq_options data mapping array is valid before checking the index? Fallback to 48
+            $retention_hours = ( isset( $w3mypq_options['file_retention'] ) && ! empty( $w3mypq_options['file_retention'] ) ) ? absint( $w3mypq_options['file_retention'] ) : 48;
             $expiration_seconds = $retention_hours * HOUR_IN_SECONDS;
 
             // Replaced update_option with dynamic transient key (36 characters total length)
@@ -789,7 +857,7 @@ public function get_wp_users( $request ) {
     /**
      * Register Settings, Sections, and Fields
      */
-    public function w3mypq_register_settings() {
+  public function w3mypq_register_settings() {
         register_setting(
             'w3mypq_settings_group',
             'w3mypq_options',
@@ -820,6 +888,14 @@ public function get_wp_users( $request ) {
             'w3mypq_main_section'
         );
 
+        add_settings_field(
+          'w3mypq_daily_quota_field',
+          __( 'Daily User Upload Quota (MB)', 'w3mypq' ),
+          array( $this, 'w3mypq_daily_quota_render' ),
+          'w3mypq-settings',
+          'w3mypq_main_section'
+        );
+
         // Allowed User Groups / Roles
         add_settings_field(
             'w3mypq_allowed_roles_field',
@@ -843,8 +919,9 @@ public function get_wp_users( $request ) {
            array( $this, 'w3mypq_max_recipients_render' ),
            'w3mypq-settings',
            'w3mypq_main_section'
-    );
-    }
+        );
+
+  }
 
 
     public function w3mypq_section_text_callback() {
@@ -895,12 +972,16 @@ public function get_wp_users( $request ) {
 
         // Sanitize Max Upload Size (must be a positive integer)
         if ( isset( $input['max_upload_size'] ) ) {
-            $sanitized['max_upload_size'] = absint( $input['max_input_size'] ?? $input['max_upload_size'] );
+          $sanitized['max_upload_size'] = absint( $input['max_input_size'] ?? $input['max_upload_size'] );
+        }
+
+        if ( isset( $input['daily_quota'] ) ) {
+         $sanitized['daily_quota'] = absint( $input['daily_quota'] );
         }
 
         // Sanitize Allowed Roles (must map to valid registered roles)
-   $sanitized['allowed_roles'] = array();
-    if ( isset( $input['allowed_roles'] ) && is_array( $input['allowed_roles'] ) ) {
+        $sanitized['allowed_roles'] = array();
+      if ( isset( $input['allowed_roles'] ) && is_array( $input['allowed_roles'] ) ) {
         $valid_roles = wp_roles()->get_names();
         foreach ( $input['allowed_roles'] as $role ) {
             // Allow 'guest', if it set, to pass through the security filter array successfully
@@ -908,7 +989,7 @@ public function get_wp_users( $request ) {
                 $sanitized['allowed_roles'][] = sanitize_key( $role );
             }
         }
-    }
+      }
 
         if ( isset( $input['file_retention'] ) ) {
          $sanitized['file_retention'] = absint( $input['file_retention'] );
@@ -957,6 +1038,16 @@ public function get_wp_users( $request ) {
         echo '<input type="number" name="w3mypq_options[max_recipients]" value="' . esc_attr( $val ) . '" min="1" max="100" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'Maximum allowable recipients per encrypted file entry to protect server email queues.', 'w3mypq' ) . '</span>';
     }
+
+    public function w3mypq_daily_quota_render() {
+        $options = get_option( 'w3mypq_options' );
+        // Default to a safe baseline allocation footprint parameter fallback of 100MB
+        $val = isset( $options['daily_quota'] ) ? absint( $options['daily_quota'] ) : 100;
+
+        echo '<input type="number" name="w3mypq_options[daily_quota]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
+        echo '<span class="description">' . esc_html__( 'Max total MB an authenticated user can upload per 24 hours.', 'w3mypq' ) . '</span>';
+    }
+
 
 # END ADMINISTRATION SIDE CODE
 
