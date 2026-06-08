@@ -1,10 +1,10 @@
 === w3mypq ===
 Contributors: axewww
 Donate link: http://www.paypal.me/alessionanni/
-Tags: Encryption, privacy, post-quantum, ml-kem, secure-file-sharing
+Tags: encryption, post-quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -102,6 +102,14 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 2.2.0 =
+*Release Date - 06 Jun, 2026*
+* Add: Vault Module Maintenance Tools -into the Admin panel settings page to execute targeted administrative cleanup routines on the server vault storage footprint or for testing purpose.
+* Fix: Uninstall immediate complete transients cleanup.
+* Add: A real-time, visual display placed right on the dashboard to keep registered users informed of their remaining daily secure upload capacity and the exact hour/minute countdown until their 24-hour quota limit resets. It auto update each minute if the page is not reloaded.
+* Fix: user's quota check.
+* Minor fixes
 
 = 2.1.0 =
 *Release Date - 04 Jun, 2026*

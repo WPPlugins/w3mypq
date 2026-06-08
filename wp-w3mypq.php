@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 2.1.0
+ * Version: 2.2.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -41,7 +41,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '2.1';
+    private $version = '2.2';
 
     public function __construct() {
 
@@ -65,6 +65,7 @@ class W3MYPQ_Handler {
         add_filter( 'upload_mimes', array( $this, 'w3mypq_allow_custom_uploads' ) );
         add_action( 'admin_menu', array( $this, 'w3mypq_add_settings_page' ) );
         add_action( 'admin_init', array( $this, 'w3mypq_register_settings' ) );
+        add_action( 'admin_post_w3mypq_execute_vault_purge', array( $this, 'w3mypq_handle_vault_purge_action' ) );
     }
 
    function w3mypq_allow_custom_uploads( $mimes ) {
@@ -116,11 +117,6 @@ class W3MYPQ_Handler {
             $quota_tracking_key = 'w3mypq_quota_user_' . (int)$current_user->ID;
             $current_usage_bytes = absint( get_transient( $quota_tracking_key ) );
 
-    // error_log('DEBUGLOG -> $daily_quota_mb: ' .$daily_quota_mb);
-    // error_log('DEBUGLOG -> $quota_bytes_limit: ' .$quota_bytes_limit);
-    // error_log('DEBUGLOG -> $current_usage_bytes: ' .$current_usage_bytes);
-
-
            // Remaining allocation bytes available (force minimum of 0 if exceeded)
             $remaining_quota_bytes = max( 0, $quota_bytes_limit - $current_usage_bytes );
 
@@ -136,6 +132,14 @@ class W3MYPQ_Handler {
             $custom_max_mb = isset( $w3mypq_options['max_upload_size'] ) ? absint( $w3mypq_options['max_upload_size'] ) : 0;
             $max_vault_file_bytes = ( $custom_max_mb > 0 ) ? ( $custom_max_mb * 1024 * 1024 ) : $limit;
             $max_allowed_recipients = isset( $w3mypq_options['max_recipients'] ) ? absint( $w3mypq_options['max_recipients'] ) : 10;
+
+            $time_remaining_seconds = 0;
+            if ( (int)$current_user->ID > 0 ) {
+                $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_key );
+                if ( $timeout_timestamp ) {
+                    $time_remaining_seconds = max( 0, (int)$timeout_timestamp - time() );
+                }
+            }
 
             // Safely package and localize the config object directly onto our core script
             // WordPress will automatically handle escaping, json encoding, and variable translation safely.
@@ -156,6 +160,7 @@ class W3MYPQ_Handler {
                 'max_vault_file_size' => (int)$max_vault_file_bytes,
                 'max_recipients'      => (int)$max_allowed_recipients,
                 'remaining_quota'     => (int)$remaining_quota_bytes,
+                'quota_reset_seconds' => (int)$time_remaining_seconds,
             ));
         }
     }
@@ -180,7 +185,7 @@ function w3mypq_enqueue_style() {
        }
 
     wp_enqueue_style(
-        'w3mypq-style', // Unique handle name for your stylesheet
+        'w3mypq-style', // Unique handle name for the stylesheet
         $h,
         array(),
         '1.0.0',
@@ -221,8 +226,6 @@ public function w3mypq_getBody_short() {
    $default_file = W3MYPQ_PLUGIN_DIR . 'w3mypq_body.html';
 
    $options = get_option( 'w3mypq_options' );
-   // Grant access to admins in any case and despite options
-   #$allowed_roles = !empty( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
    $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
 
         $current_user = wp_get_current_user();
@@ -590,7 +593,7 @@ public function handle_encrypted_upload( $request ) {
     $params = $request->get_body_params();
     $files  = $request->get_file_params();
 
-    // Core Structural Validation
+
     if ( empty( $files['w3_encrypted_payload'] ) ) {
         return new WP_Error( 'no_file', __( 'No file uploaded.', 'w3mypq' ), array( 'status' => 400 ) );
     }
@@ -624,15 +627,15 @@ public function handle_encrypted_upload( $request ) {
         if ( $daily_quota_setting_mb > 0 ) {
             $quota_max_allowed_bytes = $daily_quota_setting_mb * 1024 * 1024;
 
-            // Query current day memory cache allocation timeline parameters footprint safely
             $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
             $current_usage_bytes_logged   = absint( get_transient( $quota_tracking_transient_key ) );
 
-            // Gather incoming payload allocation weight
             $incoming_payload_size = isset( $params['total_file_size'] ) ? absint( $params['total_file_size'] ) : $raw_file['size'];
 
-            // Handshake check: Block pipeline loop before memory or storage space gets eaten up
-            if ( ( $current_usage_bytes_logged + $incoming_payload_size ) > $quota_max_allowed_bytes ) {
+            // ?? CRITICAL FIX: HARD STOP GUARD
+            // If the user have ALREADY burned through the quota allocation entirely,
+            // or if this incoming transaction pushes them over the edge, block
+            if ( $current_usage_bytes_logged >= $quota_max_allowed_bytes || ( $current_usage_bytes_logged + $incoming_payload_size ) > $quota_max_allowed_bytes ) {
                 return new WP_Error(
                     'quota_exhausted',
                     sprintf(
@@ -1019,6 +1022,35 @@ public function get_wp_users( $request ) {
                 submit_button();
                 ?>
             </form>
+            
+          <hr style="margin: 40px 0 20px 0; border: 0; border-top: 1px solid #ccc;" />
+            <div class="w3mypq-reset-card" style="background: #fff; border: 1px solid #ccd0d4; padding: 20px; max-width: 600px; border-radius: 4px; box-shadow: 0 1px 1px rgba(0,0,0,.04);">
+                <h3 style="color: #d63638; margin-top: 0;"><?php esc_html_e( 'Vault Module Maintenance Tools', 'w3mypq' ); ?></h3>
+                <p class="description" style="margin-bottom: 20px;">
+                    <?php esc_html_e( 'Execute targeted administrative cleanup routines on the server vault storage footprint.', 'w3mypq' ); ?>
+                </p>
+                
+                <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                    <!-- Target action route mapping parameter -->
+                    <input type="hidden" name="action" value="w3mypq_execute_vault_purge" />
+                    <?php wp_nonce_field( 'w3mypq_purge_action_nonce', 'w3_purge_nonce' ); ?>
+
+                    <!-- ?? ACTION BUTTON 1: PURGE STORAGE FILES & DAILY QUOTAS ONLY (SAFE FOR KEYS) -->
+                    <div style="margin-bottom: 25px; padding: 12px; background: #f6f7f7; border-left: 4px solid #3b82f6;">
+                        <p style="margin: 0 0 10px 0; font-weight: 600;"><?php esc_html_e( 'Clean Storage Vault & Reset Quotas', 'w3mypq' ); ?></p>
+                        <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all uploaded files, temporary staging files, download tracking codes, and resets user daily upload quota limits. Users keys are untouched.', 'w3mypq' ); ?></p>
+                        <input type="submit" name="w3_purge_scope_files_only" class="button button-secondary" value="<?php esc_attr_e( 'Delete Files & Reset Quotas Only', 'w3mypq' ); ?>" onclick="return confirm('<?php esc_attr_e( 'Are you sure you want to clear all storage files and quota counters? Users public keys will be saved.', 'w3mypq' ); ?>');" />
+                    </div>
+
+                    <!-- ?? ACTION BUTTON 2: FULL RESET (WIPES EVERYTHING INCLUDING KEYS) -->
+                    <div style="padding: 12px; background: #fff5f5; border-left: 4px solid #d63638;">
+                        <p style="margin: 0 0 10px 0; font-weight: 600; color: #d63638;"><?php esc_html_e( 'Total Factory Reset (Wipe Everything)', 'w3mypq' ); ?></p>
+                        <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all files, clears quotas, and permanently drops all stored public cryptographic keys (ML-KEM & ML-DSA) from user profiles.', 'w3mypq' ); ?></p>
+                        <input type="submit" name="w3_purge_scope_total_wipe" class="button button-link-delete" style="color: #d63638; font-weight: 600;" value="<?php esc_attr_e( 'Wipe Everything (Including User Keys)', 'w3mypq' ); ?>" onclick="return confirm('<?php esc_attr_e( 'CRITICAL WARNING: This completely wipes all files and drops ALL user cryptographic keys from the database. This action cannot be undone. Proceed?', 'w3mypq' ); ?>');" />
+                    </div>
+                </form>
+            </div>
+            
         </div>
         <?php
     }
@@ -1047,6 +1079,61 @@ public function get_wp_users( $request ) {
         echo '<input type="number" name="w3mypq_options[daily_quota]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'Max total MB an authenticated user can upload per 24 hours.', 'w3mypq' ) . '</span>';
     }
+    
+        /**
+     * Core administrative pipeline to wipe out storage files and database profile keys on demand.
+     */
+    public function w3mypq_handle_vault_purge_action() {
+        // Strict administrative capability lookup
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Security error: You do not have permission to execute this operation.', 'w3mypq' ), 403 );
+        }
+
+        if ( ! isset( $_POST['w3_purge_nonce'] ) || ! wp_verify_nonce( $_POST['w3_purge_nonce'], 'w3mypq_purge_action_nonce' ) ) {
+            wp_die( esc_html__( 'Security validation failure. Session expired.', 'w3mypq' ), 403 );
+        }
+
+        global $wpdb;
+        $o_table = $wpdb->prefix . 'options';
+
+        // Check if a Total Factory Reset was explicitly requested
+        $is_total_wipe = isset( $_POST['w3_purge_scope_total_wipe'] );
+
+        if ( $is_total_wipe ) {
+            // Drop public profile keys ONLY if Option B was selected
+            $u_table = $wpdb->prefix . 'usermeta';
+            $wpdb->query( $wpdb->prepare( "DELETE FROM $u_table WHERE meta_key = %s", 'w3mypq_public_mlkem' ) );
+            $wpdb->query( $wpdb->prepare( "DELETE FROM $u_table WHERE meta_key = %s", 'w3mypq_public_mldsa' ) );
+        }
+
+        // Always clear out download tokens, transient tracking blocks, and quotas
+        $wpdb->query( "DELETE FROM $o_table WHERE option_name REGEXP 'w3mypq_token_msg' OR option_name REGEXP '_transient_w3mypq_' OR option_name REGEXP '_transient_timeout_w3mypq_'" );
+        // FILESYSTEM CLEANUP: Always empty the vault and staging folders
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+
+        if ( WP_Filesystem() ) {
+            global $wp_filesystem;
+
+            $upload_dir   = wp_upload_dir();
+            $staging_path = $upload_dir['basedir'] . '/w3mypq_staging';
+            $vault_path   = $upload_dir['basedir'] . '/w3mypq_vault';
+
+            if ( $wp_filesystem->is_dir( $staging_path ) ) {
+                $wp_filesystem->delete( $staging_path, true );
+            }
+
+            if ( $wp_filesystem->is_dir( $vault_path ) ) {
+                $wp_filesystem->delete( $vault_path, true );
+            }
+        }
+
+        // Return back to options-general panel view with status messages
+        $status_flag = $is_total_wipe ? 'wipe_success' : 'files_success';
+        wp_safe_redirect( add_query_arg( array( 'page' => 'w3mypq-settings', 'w3_purged' => $status_flag ), admin_url( 'options-general.php' ) ) );
+        exit;
+    }
+
+
 
 
 # END ADMINISTRATION SIDE CODE
@@ -1054,4 +1141,4 @@ public function get_wp_users( $request ) {
 
 }
 
-new W3MYPQ_Handler();
+new W3MYPQ_Handler();

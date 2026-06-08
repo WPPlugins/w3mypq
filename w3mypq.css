@@ -15,7 +15,20 @@ min-width:100%;
 }
 
 
+.interface {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+}
+
 .interface button {
+	flex: 1 1 150px;
+	min-width: 120px;
+	padding: 12px;
   background-color: #E7E7E7 !important;
   color: #000 !important;
   border:0px;
@@ -37,36 +50,6 @@ min-width:100%;
   transition: all 0.3s ease;
 }
 
-.mlkem-dsa-NOTloaded{
-
-}
-.mlkem-dsa-loaded{
-  color:#4BEA43;
-}
-
-.copyleft{
-  display:flex;
-  flex-direction:row;
-  justify-content:space-between;
-  align-items:center;
-  font-size:1.2rem;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent);
-  padding:20px 30px;
-}
-.copyleft1{
-  text-align:left;
-}
-.copyleft2{
-  text-align:right;
-}
-
-.wrapGenCryptoKeys,.wrapGenCryptoMLKEMKeys{
-  display: flex;
-  flex-direction: column;
-  justify-content:center;
-  align-items:center;
-}
-
 .explain{
   display:flex;
   flex-direction:row;
@@ -76,10 +59,31 @@ min-width:100%;
   margin-top:30px;
 }
 
+#w3mypqCryptoExplain{
+  margin:10px 0 0 0;
+  padding:10px 20px;
+  background-color:#D9D9D9;
+  /*color:#000;*/
+  font-size:1.0rem;
+}
+
 #destroySessionHybrid{
 padding:0;
 cursor:pointer;
 /*margin:0 30px 0 10px;*/
+}
+
+.mlkem-dsa-NOTloaded{
+}
+.mlkem-dsa-loaded{
+  color:#4BEA43;
+}
+
+.wrapGenCryptoKeys,.wrapGenCryptoMLKEMKeys{
+  display: flex;
+  flex-direction: column;
+  justify-content:center;
+  align-items:center;
 }
 
 #w3GenCryptoKeys{
@@ -88,21 +92,6 @@ cursor:pointer;
   font-weight:900;
   border:2px solid #333;
   border-radius:8px;
-}
-.result{
-  max-width:80%;
-  overflow-x:scroll;
-  margin:20px;
-  /*background-color:#000;
-  color:#FFF;*/
-  }
-
-#w3mypqCryptoExplain{
-  margin:10px 0 0 0;
-  padding:10px 20px;
-  background-color:#D9D9D9;
-  /*color:#000;*/
-  font-size:1.0rem;
 }
 
 textarea{
@@ -129,6 +118,47 @@ textarea{
   color:#FFF;
 }
 
+.w3keysdown {
+  /*background-color:#3B4568;*/
+  border-radius:8px;
+  border:2px solid #333;
+  /*color: #FFFFFF;*/
+  font-size:14px;
+  font-weight:900;
+  /*padding:20px;*/
+  text-align:center;
+  text-decoration:none;
+  margin:20px;
+  display:flex;
+  justify-content:center;
+  text-align:center;
+  align-items:center;
+  /*min-width:130px;*/
+}
+
+.w3keysdown > a  {
+  /*color:#FFF;*/
+  padding:20px;
+  display:flex;
+  justify-content:center;
+  text-align:center;
+  align-items:center;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  text-decoration:none;
+ /* margin:0;*/
+}
+.w3keysdown > a::-moz-focus-inner,
+.w3keysdown > a:focus::-moz-focus-inner,
+button::-moz-focus-inner, .w3keysdown > a:focus,
+.w3keysdown > a:active {
+    border: 0 !important;
+    padding: 0 !important;
+    outline: none !important;
+    text-decoration:none;
+}
+
 .w3mypq-uname-tag{
  /* background-color:#191919;*/
   border-radius:8px;
@@ -145,9 +175,6 @@ textarea{
   cursor:pointer;
 }
 
-/*/#w3downloadPub_MLKEMKey,#w3downloadPriv_MLKEMKey{
-padding:30px;
-}*/
 
 #save-to-wp,#w3downloadPub_MLKEMKey,#w3downloadPriv_MLKEMKey,
 #w3downloadPubPriv_MLKEMKeys,#w3downloadPub_MLDSAKey,#w3downloadPriv_MLDSAKey
@@ -156,22 +183,7 @@ padding:30px;
   text-decoration: none;
 }
 
-.interface {
-  display: flex;
-  flex-direction: row;       /* Row by default */
-  flex-wrap: wrap;           /* Allowed to wrap to next line if it doesn't fit */
-  justify-content: center;    /* Center them if they wrap */
-  align-items: center;
-  width: 100%;
-  gap: 10px;                 /* Essential for vertical spacing when they wrap */
-}
 
-.interface button {
-  flex: 1 1 150px;           /* Grow, Shrink, and try to be at least 150px wide */
-  min-width: 120px;          /* Prevents buttons from getting too tiny */
-  padding: 12px;
-  font-family: Fira Code, monospace;          /* Better touch target for thumbs */
-}
 
 #generateInterface,#cryptInterface,#decryptInterface{
   font-size:20px;
@@ -242,62 +254,6 @@ padding:30px;
 /* box-shadow: 0 4px 12px rgba(0, 210, 255, 0.3);*/
 }
 
-.decryptedPanel{
- display:inline-block;
- width:90%;
-}
-.decrypted{
- margin:20px;
-}
-.decrypted-value{
- background-color:#FFF;
- display: inline-block;
- width:auto;
- font-weight:400;
- padding:10px;
-}
-
-
-.w3keysdown {
-  /*background-color:#3B4568;*/
-  border-radius:8px;
-  border:2px solid #333;
-  /*color: #FFFFFF;*/
-  font-size:14px;
-  font-weight:900;
-  /*padding:20px;*/
-  text-align:center;
-  text-decoration:none;
-  margin:20px;
-  display:flex;
-  justify-content:center;
-  text-align:center;
-  align-items:center;
-  /*min-width:130px;*/
-}
-
-.w3keysdown > a  {
-  /*color:#FFF;*/
-  padding:20px;
-  display:flex;
-  justify-content:center;
-  text-align:center;
-  align-items:center;
-  outline: none !important;
-  box-shadow: none !important;
-  -webkit-tap-highlight-color: transparent !important;
-  text-decoration:none;
- /* margin:0;*/
-}
-.w3keysdown > a::-moz-focus-inner,
-.w3keysdown > a:focus::-moz-focus-inner,
-button::-moz-focus-inner, .w3keysdown > a:focus,
-.w3keysdown > a:active {
-    border: 0 !important;
-    padding: 0 !important;
-    outline: none !important;
-    text-decoration:none;
-}
 
 .likeButt,.buttonC,input[type=file],input[type=button], input[type=submit], input[type=reset]{
   /*background-color:#3B4568;*/
@@ -396,10 +352,16 @@ a:hover.likeButt
   margin-top:10px
 }
 
+.decrypted{
+ margin:20px;
+}
+.centerc{
+text-align:center;
+}
+
 .cCenterC{
   text-align:center;
   padding:0;
-  /*font-size:1.8rem;*/
 }
 
 .w3highligth{
@@ -582,9 +544,7 @@ font-size:15px;
   word-break:break-all;
 }
 
-.centerc{
-text-align:center;
-}
+
 
 #save-mlkem-status{
    padding: 0 20px;

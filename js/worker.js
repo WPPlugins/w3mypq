@@ -17,7 +17,6 @@ async function genkeys() {
   async function mlKemDsaGetKeys() {
 
   //console.log("PQ KeyGen Started...");
-  //library_url: w3pgpConfig.library_url
    const { ml_kem1024, ml_dsa87, randomBytes } = noblePQC;
 
    const mlkemKeys = await ml_kem1024.keygen();
@@ -189,7 +188,6 @@ function hexToUint8Array(hexInput) {
 
 
 async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, library_url, senderDsaPrivateKeyHex) {
-    //importScripts(library_url);
 
     const kemEngine = noblePQC.ml_kem1024;
     const dsaEngine = noblePQC.ml_dsa87;
@@ -249,7 +247,7 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
 
 
 async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, library_url, senderDsaPublicKeyHex) {
-    //importScripts(library_url);
+
     const kemEngine = noblePQC.ml_kem1024;
     const dsaEngine = noblePQC.ml_dsa87;
 
@@ -378,7 +376,6 @@ self.onmessage = async (e) => {
             const unpacked = await unpackFiles(decryptedPackedBuffer);
             const transferables = unpacked.files.map(f => f.data.buffer || f.data);
 
-            // Note: Make sure "isAuthentic" is defined in your decryption utility scope
             self.postMessage({ type: 'DONE_DECRYPT', result: { unpacked, isAuthentic } }, transferables);
             self.close();
         } catch (err) {
