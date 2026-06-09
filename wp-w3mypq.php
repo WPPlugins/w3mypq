@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 2.2.0
+ * Version: 2.3.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -15,7 +15,6 @@ Copyright (C) 2026 - axew3.com
 
 =====================================================================================
  */
-
 
 // Security
 
@@ -41,7 +40,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '2.2';
+    private $version = '2.3';
 
     public function __construct() {
 
@@ -51,8 +50,6 @@ class W3MYPQ_Handler {
 
         add_action( 'show_user_profile', array( $this, 'w3mypq_display_profile_key_field' ) );
         add_action( 'edit_user_profile', array( $this, 'w3mypq_display_profile_key_field' ) );
-        add_action( 'personal_options_update', array( $this, 'w3mypq_save_profile_key_field' ) );
-        add_action( 'edit_user_profile_update', array( $this, 'w3mypq_save_profile_key_field' ) );
 
         add_action( 'wp_enqueue_scripts', array( $this, 'w3mypq_load_scripts' ) );
         add_action( 'wp_enqueue_scripts', array( $this, 'w3mypq_enqueue_style' ) );
@@ -66,6 +63,7 @@ class W3MYPQ_Handler {
         add_action( 'admin_menu', array( $this, 'w3mypq_add_settings_page' ) );
         add_action( 'admin_init', array( $this, 'w3mypq_register_settings' ) );
         add_action( 'admin_post_w3mypq_execute_vault_purge', array( $this, 'w3mypq_handle_vault_purge_action' ) );
+        add_action( 'user_profile_update_errors', array( $this, 'w3mypq_validate_and_save_profile_keys' ), 10, 3 );
     }
 
    function w3mypq_allow_custom_uploads( $mimes ) {
@@ -565,6 +563,60 @@ public function w3mypq_display_profile_key_field( $user ) {
 }
 
 
+public function w3mypq_validate_and_save_profile_keys( &$errors, $update, &$user ) {
+
+    $nonce = isset( $_POST['w3mypq_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['w3mypq_nonce'] ) ) : '';
+    if ( ! wp_verify_nonce( $nonce, 'w3mypq_save_profile' ) ) {
+        return;
+    }
+
+    // Check if current operator has permission to edit this profile
+    if ( ! current_user_can( 'edit_user', $user->ID ) ) {
+        return;
+    }
+
+    // 3. INTERCEPT AND VERIFY THE ML-KEM PUBLIC KEY
+    if ( isset( $_POST['w3mypq_public_mlkem'] ) && ! empty( trim( $_POST['w3mypq_public_mlkem'] ) ) ) {
+        // Pass the explicit 'mlkem' string parameter flag to reject long 5184 signatures
+        $validated_mlkem = $this->w3mypq_sanitize_and_verify_pq_key( wp_unslash( $_POST['w3mypq_public_mlkem'] ), 'mlkem' );
+
+        if ( false !== $validated_mlkem ) {
+        	 //var_dump($validated_mlkem);exit;
+            // Success: Commit pristine hex key directly to database user metadata options
+            update_user_meta( $user->ID, 'w3mypq_public_mlkem', $validated_mlkem );
+        } else {
+            // FAILURE: Append an error into the native WP core error payload array matrix
+            $errors->add(
+                'w3mypq_mlkem_error',
+                __( '<b>w3myPQ Security Error:</b> The pasted ML-KEM Public Key has an invalid length or contains forbidden characters. Verified keys must be 1024-bit NIST compliant (3,136 hex chars).', 'w3mypq' )
+            );
+        }
+    } else if ( isset( $_POST['w3mypq_public_mlkem'] ) ) {
+        // If the user deliberately emptied the field, delete the key cleanly
+        delete_user_meta( $user->ID, 'w3mypq_public_mlkem' );
+    }
+
+    // 4. INTERCEPT AND VERIFY THE ML-DSA PUBLIC KEY
+    if ( isset( $_POST['w3mypq_public_mldsa'] ) && ! empty( trim( $_POST['w3mypq_public_mldsa'] ) ) ) {
+        // Pass the explicit 'mldsa' string parameter flag to reject short 3136 keys
+        $validated_mldsa = $this->w3mypq_sanitize_and_verify_pq_key( wp_unslash( $_POST['w3mypq_public_mldsa'] ), 'mldsa' );
+
+        if ( false !== $validated_mldsa ) {
+            update_user_meta( $user->ID, 'w3mypq_public_mldsa', $validated_mldsa );
+        } else {
+            // FAILURE: Append an error into the native WP core error payload array matrix
+            $errors->add(
+                'w3mypq_mldsa_error',
+                __( '<b>w3myPQ Security Error:</b> The pasted ML-DSA Public Key has an invalid length or contains forbidden characters. Verified signatures must be DSA-87 compliant (5,184 hex chars).', 'w3mypq' )
+            );
+        }
+    } else if ( isset( $_POST['w3mypq_public_mldsa'] ) ) {
+        delete_user_meta( $user->ID, 'w3mypq_public_mldsa' );
+    }
+}
+
+
+
 public function w3mypq_save_profile_key_field( $user_id ) {
 
     $nonce = isset( $_POST['w3mypq_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['w3mypq_nonce'] ) ) : '';
@@ -578,15 +630,34 @@ public function w3mypq_save_profile_key_field( $user_id ) {
         return new WP_Error( 'no_permission', __( 'You cannot save the Public key for this user.', 'w3mypq' ), array( 'status' => 400 ) );
     }
 
+    // EXTRACTION & DIMENSION CHECK FOR ML-KEM 1024 PUBLIC KEY
     if ( isset( $_POST['w3mypq_public_mlkem'] ) ) {
-        // Use sanitize_textarea_field to preserve the KEY block formatting
-        update_user_meta( $user_id, 'w3mypq_public_mlkem', sanitize_textarea_field( wp_unslash($_POST['w3mypq_public_mlkem']) ) );
+        // Run the input string through your secure regex boundary filter method
+        $validated_mlkem = $this->w3mypq_sanitize_and_verify_pq_key( wp_unslash( $_POST['w3mypq_public_mlkem'] ) );
+
+        if ( false !== $validated_mlkem ) {
+            // Save ONLY the verified, clean, unpadded alphanumeric hex string block
+            update_user_meta( $user_id, 'w3mypq_public_mlkem', $validated_mlkem );
+            delete_user_meta( $user_id, 'w3mypq_mlkem_key_error' ); // Remove old error notices if clear
+        } else {
+            // Flag an error row option so your admin profile screen can show a warning notification
+            update_user_meta( $user_id, 'w3mypq_mlkem_key_error', 'invalid_key_dimension' );
+        }
     }
+
+    // EXTRACTION & DIMENSION CHECK FOR ML-DSA PUBLIC KEY
     if ( isset( $_POST['w3mypq_public_mldsa'] ) ) {
-        // Use sanitize_textarea_field to preserve the KEY block formatting
-        update_user_meta( $user_id, 'w3mypq_public_mldsa', sanitize_textarea_field( wp_unslash($_POST['w3mypq_public_mldsa']) ) );
+        $validated_mldsa = $this->w3mypq_sanitize_and_verify_pq_key( wp_unslash( $_POST['w3mypq_public_mldsa'] ) );
+
+        if ( false !== $validated_mldsa ) {
+            update_user_meta( $user_id, 'w3mypq_public_mldsa', $validated_mldsa );
+            delete_user_meta( $user_id, 'w3mypq_mldsa_key_error' );
+        } else {
+            update_user_meta( $user_id, 'w3mypq_mldsa_key_error', 'invalid_key_dimension' );
+        }
     }
 }
+
 
 
 public function handle_encrypted_upload( $request ) {
@@ -728,16 +799,26 @@ public function handle_encrypted_upload( $request ) {
             if ( $uid > 0 ) {
                 $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
                 $current_usage_bytes_logged   = absint( get_transient( $quota_tracking_transient_key ) );
-
-                // Read the actual finished file size footprint directly from disk storage
                 $final_assembled_file_size_bytes = @filesize( $destination );
 
                 if ( $final_assembled_file_size_bytes > 0 ) {
-                    // Update rolling 24-hour limit marker dynamically using cache memory transients
+                    // Fetch the original expiration time row from the database
+                    $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_transient_key );
+                    $current_time = time();
+
+                    // If a transient already exists and is active, lock onto its remaining seconds!
+                    if ( $timeout_timestamp && $timeout_timestamp > $current_time ) {
+                        $remaining_ttl = $timeout_timestamp - $current_time;
+                    } else {
+                        // Otherwise, this is their first upload of the day: start a fresh 24 hours
+                        $remaining_ttl = DAY_IN_SECONDS;
+                    }
+
+                    // Update the tracked bytes while preserving the original countdown clock
                     set_transient(
                         $quota_tracking_transient_key,
                         $current_usage_bytes_logged + $final_assembled_file_size_bytes,
-                        DAY_IN_SECONDS
+                        $remaining_ttl
                     );
                 }
             }
@@ -771,7 +852,6 @@ public function handle_encrypted_upload( $request ) {
 }
 
 
-
 public function get_wp_users( $request ) {
 
     // Context-specific sanitization for structural search strings
@@ -798,8 +878,6 @@ public function get_wp_users( $request ) {
     $users = get_users( $args );
     return new WP_REST_Response( $users, 200 );
 }
-
-
 
 
  public function get_bulk_public_keys( $request ) {
@@ -1022,14 +1100,14 @@ public function get_wp_users( $request ) {
                 submit_button();
                 ?>
             </form>
-            
+
           <hr style="margin: 40px 0 20px 0; border: 0; border-top: 1px solid #ccc;" />
             <div class="w3mypq-reset-card" style="background: #fff; border: 1px solid #ccd0d4; padding: 20px; max-width: 600px; border-radius: 4px; box-shadow: 0 1px 1px rgba(0,0,0,.04);">
                 <h3 style="color: #d63638; margin-top: 0;"><?php esc_html_e( 'Vault Module Maintenance Tools', 'w3mypq' ); ?></h3>
                 <p class="description" style="margin-bottom: 20px;">
                     <?php esc_html_e( 'Execute targeted administrative cleanup routines on the server vault storage footprint.', 'w3mypq' ); ?>
                 </p>
-                
+
                 <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
                     <!-- Target action route mapping parameter -->
                     <input type="hidden" name="action" value="w3mypq_execute_vault_purge" />
@@ -1044,13 +1122,13 @@ public function get_wp_users( $request ) {
 
                     <!-- ?? ACTION BUTTON 2: FULL RESET (WIPES EVERYTHING INCLUDING KEYS) -->
                     <div style="padding: 12px; background: #fff5f5; border-left: 4px solid #d63638;">
-                        <p style="margin: 0 0 10px 0; font-weight: 600; color: #d63638;"><?php esc_html_e( 'Total Factory Reset (Wipe Everything)', 'w3mypq' ); ?></p>
+                        <p style="margin: 0 0 10px 0; font-weight: 600; color: #d63638;"><?php esc_html_e( 'Total Reset (Wipe Everything)', 'w3mypq' ); ?></p>
                         <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all files, clears quotas, and permanently drops all stored public cryptographic keys (ML-KEM & ML-DSA) from user profiles.', 'w3mypq' ); ?></p>
                         <input type="submit" name="w3_purge_scope_total_wipe" class="button button-link-delete" style="color: #d63638; font-weight: 600;" value="<?php esc_attr_e( 'Wipe Everything (Including User Keys)', 'w3mypq' ); ?>" onclick="return confirm('<?php esc_attr_e( 'CRITICAL WARNING: This completely wipes all files and drops ALL user cryptographic keys from the database. This action cannot be undone. Proceed?', 'w3mypq' ); ?>');" />
                     </div>
                 </form>
             </div>
-            
+
         </div>
         <?php
     }
@@ -1079,8 +1157,8 @@ public function get_wp_users( $request ) {
         echo '<input type="number" name="w3mypq_options[daily_quota]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'Max total MB an authenticated user can upload per 24 hours.', 'w3mypq' ) . '</span>';
     }
-    
-        /**
+
+     /**
      * Core administrative pipeline to wipe out storage files and database profile keys on demand.
      */
     public function w3mypq_handle_vault_purge_action() {
@@ -1133,10 +1211,68 @@ public function get_wp_users( $request ) {
         exit;
     }
 
-
-
-
 # END ADMINISTRATION SIDE CODE
+
+
+# COMMON HELPERS
+
+    /**
+     * Extracts, sanitizes, and verifies a PQ Public key string strictly from within boundaries.
+     * If no boundaries are detected, evaluates the raw text directly against size requirements.
+     *
+     * @param string $raw_key The raw clipboard block input pasted by the user.
+     * @param string $algo    The specific target slot algorithm type ('mlkem' or 'mldsa').
+     * @return string|false   Cleansed alphanumeric string if dimension match passes, false otherwise.
+     */
+
+    private function w3mypq_sanitize_and_verify_pq_key( $raw_key, $algo = 'mlkem' ) {
+        if ( empty( $raw_key ) ) {
+            return '';
+        }
+
+        // Look for keywords regardless of surrounding dashes or whitespace
+        $boundary_regex = '/-*\s*BEGIN PUBLIC KEY\s*-*\s*(.*?)\s*-*\s*END PUBLIC KEY\s*-*/si';
+
+        if ( preg_match( $boundary_regex, $raw_key, $matches ) ) {
+            // Found boundaries: Extract only the internal text trapped between them
+            $extracted_content = $matches[1];
+        } else {
+            // No boundaries found: Block immediately if a raw private key leak threat is caught
+            if ( stripos( $raw_key, 'PRIVATE KEY' ) !== false ) {
+                return false; // ? Private key leakage threat detected
+            }
+            // Safe: Treat the entire input stream as the raw key string package
+            $extracted_content = $raw_key;
+        }
+
+        // Completely wipe spaces, newlines, carriage returns, or junk tabs
+        $search_patterns = array( '/\r/', '/\n/', '/\s/' );
+        $clean_key = preg_replace( $search_patterns, '', trim( $extracted_content ) );
+
+        // Dimension lock
+        $string_length = strlen( $clean_key );
+        $is_hex = ctype_xdigit( $clean_key );
+
+        if ( ! $is_hex ) {
+            return false; // Enforce pure hex alphanumeric configurations
+        }
+
+        // Force strict character allocations based on the target profile input slot
+        if ( 'mlkem' === $algo ) {
+            // ML-KEM-1024 must be exactly 3,136 characters long.
+            if ( 3136 === $string_length ) {
+                return strtolower( $clean_key );
+            }
+        } elseif ( 'mldsa' === $algo ) {
+            // ML-DSA-87 must be exactly 5,184 characters long.
+            if ( 5184 === $string_length ) {
+                return strtolower( $clean_key );
+            }
+        }
+
+        return false; // ? Length mismatch: Key dimension is invalid
+    }
+
 
 
 }

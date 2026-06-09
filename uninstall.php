@@ -1,6 +1,6 @@
 <?php
 
-defined( 'WP_UNINSTALL_PLUGIN' ) or die( 'forbidden' );
+defined( 'WP_UNINSTALL_PLUGIN' ) or die('forbidden');
 
    global $wpdb;
 

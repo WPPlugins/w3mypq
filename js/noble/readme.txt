@@ -1,8 +1,8 @@
 ================================================================================
-w3mypgp - Transparent Verification and Custom Optimized Build Recipe
+w3mypq - Transparent Verification and Custom Optimized Build Recipe
 ================================================================================
 
-Our production cryptographic asset file (/noble/noble-mlkem-mldsa-0.6.1.js) was 
+The w3mypq production cryptographic asset file (/noble/noble-mlkem-mldsa-0.6.1.js) was 
 compiled straight from the raw source files matching FIPS 203/204 parameters.
 
 OPTIMIZATION NOTE:

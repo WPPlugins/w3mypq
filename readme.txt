@@ -1,10 +1,10 @@
 === w3mypq ===
 Contributors: axewww
 Donate link: http://www.paypal.me/alessionanni/
-Tags: encryption, post-quantum, file, sharing
+Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -18,21 +18,31 @@ w3mypq provides a privacy-focused file encryption and sharing tool for WordPress
 
 The plugin combines modern cryptographic standards with low-level binary packing, thread isolation, and forensic memory management. Its low-overhead, browser-based w3Gemini engine supports secure and fast post-quantum file sharing between users.
 
+What you must know: This plugin aims to be a high-security tool that guarantees absolute data sovereignty by design. To achieve this, the plugin utilizes state-of-the-art post-quantum cryptography. It is engineered so that even if the service provider's servers are compromised, attackers only find useless, encrypted data because nobody else possesses the users' private decryption keys. This architecture offers the highest level of security, assuming the integrity of the core cryptographic code. The deployment must remain free from modifications that compromise private keys or exploit payload structures via unauthorized public key injection and user impersonation.
+
 = Features =
 
 * Implements ML-KEM 1024 for post-quantum key encapsulation.
 * Supports ML-DSA 87 signatures for sender verification.
-* Encrypts files locally in the browser before upload (Zero-Knowledge).
 * Utilizes AES-GCM-256 for symmetric file encryption.
 * Leverages SHA-512 for cryptographic integrity verification.
+* Encrypts files locally in the browser before upload (Zero-Knowledge).
 * Supports sharing files with one or more recipients.
+* Displays the user's daily upload quota and the remaining time until it resets.
 * Recipients decrypt files locally using their own private keys.
 * Guest mode for local-only encryption and decryption.
 * Designed around NIST post-quantum cryptography standards.
 
 = Admin Options =
 
-* Settings page managing: Maximum attachment sizes - Daily user upload quota - User role permissions access - Dynamic file retention limits - Maximum recipients per file. WP admin -> Settings -> w3mypq
+* Maximum attachment file sizes configuration.
+* Daily user storage upload quota limits.
+* User role permissions access level controls.
+* Dynamic encrypted file retention storage periods.
+* Maximum unique recipients allowed per file.
+* The Vault Module Maintenance feature provides easy options to execute targeted administrative cleanup routines on the server or for testing purposes.
+
+Manage all configuration panels by navigating to: WP Admin -> Settings -> w3mypq.
 
 = Help and Documentation =
 
@@ -61,11 +71,19 @@ To preserve customizations during updates:
 
 == Frequently Asked Questions ==
 
+= Client-Side Limitations & Server Capacity = 
+
+The size of the files that can be encrypted depends entirely on the processor power and RAM of the device running the browser. Remember, all file encryption and decryption happen directly client-side within the browser. Furthermore, while you can easily encrypt files to create a 500MB or even 1GB payload, you must also account for connection speeds and the server's capacity to handle uploading or downloading such large amounts of data.
+
 = What does this plugin do? =
 
 The plugin allows users to encrypt files locally in their browser before sharing or storing them.
 
 It supports post-quantum key encapsulation using ML-KEM and digital signatures using ML-DSA. Encrypted files can be shared with recipients who decrypt them locally using their own private keys.
+
+= Share files with multiple recipients =
+
+Registered users can encrypt files for one or more recipients. Recipients receive access information and can decrypt the files locally using their corresponding Private keys once downloaded.
 
 = Does the server store my private keys? =
 
@@ -75,11 +93,11 @@ Private keys are generated locally in the user's browser and should be stored se
 
 The server only stores information necessary for sharing encrypted content, such as public keys and encrypted files.
 
-= What are ML-KEM and ML-DSA? =
+= What are ML-KEM, ML-DSA, and AES-GCM? =
 
-ML-KEM and ML-DSA are NIST-standardized post-quantum cryptographic algorithms.
+ML-KEM and ML-DSA are NIST-standardized post-quantum cryptographic algorithms. ML-KEM handles secure key exchange, and ML-DSA provides digital signatures and sender verification.
 
-ML-KEM is used for secure key exchange and ML-DSA is used for digital signatures and sender verification.
+AES-GCM is the symmetric encryption algorithm used to encrypt and decrypt the bulk file data itself, ensuring high-speed authenticated encryption.
 
 = What is guest mode? =
 
@@ -87,21 +105,25 @@ Guest mode allows visitors to perform encryption and decryption locally without 
 
 Files do not need to be uploaded to the server when using guest mode.
 
-= Can I share files with multiple recipients? =
-
-Yes.
-
-Registered users can encrypt files for one or more recipients. Recipients receive access information and can decrypt files locally using their corresponding private keys.
-
 = How is the Noble library used? =
 
-The plugin includes a compiled version of the Noble post-quantum cryptography library.
+The plugin includes a compiled version of the Noble post-quantum cryptography library for ML-KEM and ML-DSA.
 
 * [Noble](https://github.com/paulmillr/noble-post-quantum)
 
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 2.3.0 =
+*Release Date - 07 Jun, 2026*
+* Fix: Fix the new added 2.2.0 Vault Module Maintenance Tools, Administrator buttons to execute targeted storage vault and transient purges (preserving user keys) or full resets.
+* Add: Dynamic Quota & Countdown Info Panel directly onto the front-end vault interface, utilizing a high-efficiency client-side background ticker that updates every minute to display remaining storage capacity (MB/KB) and a precise live hours/minutes countdown until the rolling 24-hour limit resets.
+* Fix: Core uninstall execution mapping loops to automate immediate, complete cleanup of all user meta data records, file tokens, background transient timeout parameters, upload folders, upon plugin removal.
+* Fix: Reinforced server-side User Quota Gatekeeper on the REST API endpoint, embedding an absolute hard-stop guard that validates complete file dimensions on Chunk 0 and terminates unauthorized transmission frames instantly.
+* Fix: Patched fractional mathematical chunk leaks on the REST API gateway, enforcing a strict zero-tolerance hard stop block when daily bandwidth thresholds are maxed out.
+* Fix: Discarded legacy un-sanitized profile meta save routines to ensure wrong key inputs trigger an immediate native red warning alert banner.
+* Fix: Post-Quantum key check. Fully automates Public key extraction directly from pasted text, stripping out headers, whitespaces, and PEM boundaries.
 
 = 2.2.0 =
 *Release Date - 06 Jun, 2026*
@@ -126,8 +148,8 @@ The plugin's `/noble` directory contains additional information about the librar
 * Fix: Send out email only when required.
 * Fix/Add: Migration of temporary tracking tokens to the high-performance WordPress Transients API instead of regular options.
 
-
 = 1.0.0 =
+*Release Date - 02 Jun, 2026*
 
 * Initial public release.
 * ML-KEM support.
