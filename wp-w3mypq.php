@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 2.3.0
+ * Version: 2.3.1
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -15,7 +15,6 @@ Copyright (C) 2026 - axew3.com
 
 =====================================================================================
  */
-
 // Security
 
 defined( 'ABSPATH' ) or die( 'Forbidden' );
@@ -40,7 +39,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '2.3';
+    private $version = '2.3.1';
 
     public function __construct() {
 
@@ -167,12 +166,10 @@ class W3MYPQ_Handler {
 function w3mypq_enqueue_style() {
 
   if ( $this->should_load() ) {
-
        # Use a custom css if it exist
        if (file_exists(ABSPATH.'wp-content/plugins/w3mypq-custom/w3mypq.css')){
         #include(ABSPATH.'wp-content/plugins/w3mypq-custom/w3mypq.css');
         $h = content_url( 'plugins/w3mypq-custom/w3mypq.css' );
-
        } else {
         # Use default
         $h = W3MYPQ_PLUGIN_URL . 'w3mypq.css';
@@ -183,11 +180,11 @@ function w3mypq_enqueue_style() {
        }
 
     wp_enqueue_style(
-        'w3mypq-style', // Unique handle name for the stylesheet
+        'w3mypq-style',
         $h,
         array(),
         '1.0.0',
-        'screen' // Media type ('all', 'screen' or 'print')
+        'all' // Media type ('all', 'screen' or 'print')
     );
   }
 }
@@ -230,8 +227,6 @@ public function w3mypq_getBody_short() {
 
         // Extract roles (if guest, array will be empty)
         $user_roles = (array) $current_user->roles;
-
-
 
         // Check if the user has any matching role in the allowed list
         $has_access = false;
@@ -438,23 +433,23 @@ public function get_encrypted_content( $request ) {
 public function send_emails( $request ) {
 
     // Grab parameters safely from the request object
-    $unames        = $request->get_param( 'unames' );
+    # unames are IDS! to be changed all over frontend code
+    $uids          = $request->get_param( 'unames' );
     $raw_download  = $request->get_param( 'downloadLink' );
 
     $current_user  = wp_get_current_user();
     $sender_name   = $current_user->display_name;
 
-    if ( empty( $unames ) ) {
+    if ( empty( $uids ) ) {
      return new WP_Error( 'no_users', __( 'No users were provided, and no emails were sent.', 'w3mypq' ), array( 'status' => 404 ) );
     }
 
-    // CONTEXT-SPECIFIC SANITIZATION & DECODING
-    // First, sanitize the string parameter as a raw server-executable URL path
+    // Sanitize the string parameter as a raw server-executable URL path
     $sanitized_url = esc_url_raw( $raw_download );
-    // Second, convert HTML entities like &amp; back into raw literal symbols (&) for plain text email transport
+    // Convert HTML entities like &amp; back into raw literal symbols (&) for plain text email transport
     $downloadLink  = wp_specialchars_decode( $sanitized_url );
 
-    // Compile the Plain Text Message context
+    // Plain Text Message context
     $subject = sprintf( __( 'New Encrypted Message from %s', 'w3mypq' ), $sender_name );
     $message = sprintf(
         __( "Hello,\n\n%1\$s has sent you an encrypted file.\n\nYou can download it here:\n%2\$s\n\nNote: Decrypting this file requires your associated Private ML-KEM key.", 'w3mypq' ),
@@ -464,7 +459,7 @@ public function send_emails( $request ) {
 
     // Turn parameters array into a clean matrix of safe integer IDs
     # TODO: This var name need to be fixed/changed all over: note that unames are int ids!
-    $ids = is_array( $unames ) ? array_map( 'absint', $unames ) : array( absint( $unames ) );
+    $ids = is_array( $uids ) ? array_map( 'absint', $uids ) : array( absint( $uids ) );
     $someoneFailed = false;
 
     foreach ( $ids as $user_id ) {
@@ -575,13 +570,12 @@ public function w3mypq_validate_and_save_profile_keys( &$errors, $update, &$user
         return;
     }
 
-    // 3. INTERCEPT AND VERIFY THE ML-KEM PUBLIC KEY
+    // Verify the ML-KEM Public key
     if ( isset( $_POST['w3mypq_public_mlkem'] ) && ! empty( trim( $_POST['w3mypq_public_mlkem'] ) ) ) {
         // Pass the explicit 'mlkem' string parameter flag to reject long 5184 signatures
         $validated_mlkem = $this->w3mypq_sanitize_and_verify_pq_key( wp_unslash( $_POST['w3mypq_public_mlkem'] ), 'mlkem' );
 
         if ( false !== $validated_mlkem ) {
-        	 //var_dump($validated_mlkem);exit;
             // Success: Commit pristine hex key directly to database user metadata options
             update_user_meta( $user->ID, 'w3mypq_public_mlkem', $validated_mlkem );
         } else {
@@ -596,7 +590,7 @@ public function w3mypq_validate_and_save_profile_keys( &$errors, $update, &$user
         delete_user_meta( $user->ID, 'w3mypq_public_mlkem' );
     }
 
-    // 4. INTERCEPT AND VERIFY THE ML-DSA PUBLIC KEY
+    // Verify the ML-DSA Public key
     if ( isset( $_POST['w3mypq_public_mldsa'] ) && ! empty( trim( $_POST['w3mypq_public_mldsa'] ) ) ) {
         // Pass the explicit 'mldsa' string parameter flag to reject short 3136 keys
         $validated_mldsa = $this->w3mypq_sanitize_and_verify_pq_key( wp_unslash( $_POST['w3mypq_public_mldsa'] ), 'mldsa' );
@@ -604,7 +598,7 @@ public function w3mypq_validate_and_save_profile_keys( &$errors, $update, &$user
         if ( false !== $validated_mldsa ) {
             update_user_meta( $user->ID, 'w3mypq_public_mldsa', $validated_mldsa );
         } else {
-            // FAILURE: Append an error into the native WP core error payload array matrix
+            // Append an error into the native WP core error
             $errors->add(
                 'w3mypq_mldsa_error',
                 __( '<b>w3myPQ Security Error:</b> The pasted ML-DSA Public Key has an invalid length or contains forbidden characters. Verified signatures must be DSA-87 compliant (5,184 hex chars).', 'w3mypq' )
@@ -1090,9 +1084,25 @@ public function get_wp_users( $request ) {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
+
+        // Query the calculated human-readable vault capacity footprint metrics
+        $total_vault_storage_used = $this->w3mypq_get_total_vault_size();
         ?>
         <div class="wrap">
             <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+
+            <!-- VAULT STORAGE METRICS SUMMARY CARD OVERVIEW -->
+            <div class="w3mypq-stats-card" style="background: #fff; border-left: 4px solid #22c55e; border-top: 1px solid #ccd0d4; border-right: 1px solid #ccd0d4; border-bottom: 1px solid #ccd0d4; padding: 15px 20px; max-width: 600px; margin: 20px 0; border-radius: 0 4px 4px 0; box-shadow: 0 1px 1px rgba(0,0,0,.04); display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <h3 style="margin: 0 0 5px 0; font-size: 14px; color: #50575e; text-transform: uppercase; letter-spacing: 0.5px;">
+                        <?php esc_html_e( 'Total Encrypted Vault Space Used (updated every 5 min)', 'w3mypq' ); ?>
+                    </h3>
+                    <div style="font-size: 28px; font-weight: 700; color: #1d2327; font-family: monospace; line-height: 1.2;">
+                        <?php echo esc_html( $total_vault_storage_used ); ?>
+                    </div>
+                </div>
+            </div>
+
             <form action="options.php" method="post">
                 <?php
                 settings_fields( 'w3mypq_settings_group' );
@@ -1132,6 +1142,7 @@ public function get_wp_users( $request ) {
         </div>
         <?php
     }
+
 
     public function w3mypq_file_retention_render() {
         $options = get_option( 'w3mypq_options' );
@@ -1186,6 +1197,9 @@ public function get_wp_users( $request ) {
 
         // Always clear out download tokens, transient tracking blocks, and quotas
         $wpdb->query( "DELETE FROM $o_table WHERE option_name REGEXP 'w3mypq_token_msg' OR option_name REGEXP '_transient_w3mypq_' OR option_name REGEXP '_transient_timeout_w3mypq_'" );
+
+        delete_transient( 'w3mypq_total_vault_size_cache' );
+
         // FILESYSTEM CLEANUP: Always empty the vault and staging folders
         require_once ABSPATH . 'wp-admin/includes/file.php';
 
@@ -1272,6 +1286,47 @@ public function get_wp_users( $request ) {
 
         return false; // ? Length mismatch: Key dimension is invalid
     }
+
+
+    /**
+     * Calculates the total storage footprint size of the encrypted vault folder.
+     * Caches the calculation for 5 minutes using transients to preserve server performance.
+     *
+     * @return string Human-readable calculated vault size (e.g., "45.2 MB").
+     */
+    public function w3mypq_get_total_vault_size() {
+        $cache_key = 'w3mypq_total_vault_size_cache';
+        $cached_size = get_transient( $cache_key );
+
+        // If the size is already calculated and cached in RAM, return it instantly
+        if ( false !== $cached_size ) {
+            return $cached_size;
+        }
+
+        $upload_dir = wp_upload_dir();
+        $vault_path = $upload_dir['basedir'] . '/w3mypq_vault';
+        $total_bytes = 0;
+
+        if ( is_dir( $vault_path ) ) {
+            $dir_iterator = new RecursiveDirectoryIterator( $vault_path, RecursiveDirectoryIterator::SKIP_DOTS );
+            $file_iterator = new RecursiveIteratorIterator( $dir_iterator );
+
+            foreach ( $file_iterator as $file ) {
+                if ( $file->isFile() && '.htaccess' !== $file->getFilename() ) {
+                    $total_bytes += $file->getSize();
+                }
+            }
+        }
+
+        // Format the raw bytes into a clean translatable human string (e.g., size_format)
+        $formatted_size = ( $total_bytes > 0 ) ? size_format( $total_bytes, 2 ) : '0 Bytes';
+
+        // Cache the formatted string footprint for 5 minutes (300 seconds)
+        set_transient( $cache_key, $formatted_size, 5 * MINUTE_IN_SECONDS );
+
+        return $formatted_size;
+    }
+
 
 
 

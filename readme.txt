@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.3.0
+Stable tag: 2.3.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -114,6 +114,17 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 2.3.1 =
+*Release Date - 07 Jun, 2026*
+* Fix - Style: Added notices for custom styles.
+* Fix: Removed accidental `<style>` and `</style>` HTML tags from the external `w3mypq.css` stylesheet.
+* Note: you should remove `<style>` and `</style>` HTML tags from the custom w3mypq.css if using it.
+* Tweak: Moved CSS selector #w3_wrap_link-decrypt-form from JS (w3mypg.js) into the stylesheet (w3mypq.css).
+* Fix: Performed initial style cleanup and removed unused selectors from w3mypq.css to optimize file size.
+* Add: Admin dashboard info panel displaying "Total Encrypted Vault Space Used".
+* Add: Added maximum file size display to the frontend "Upload Dynamic Quota & Countdown Info Panel".
+* Fix: Addressed minor codebase and styling bugs.
 
 = 2.3.0 =
 *Release Date - 07 Jun, 2026*
