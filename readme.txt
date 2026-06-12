@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.3.1
+Stable tag: 2.3.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -114,6 +114,13 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 2.3.2 =
+* Release Date - 12 Jun, 2026 *
+* Fix: Refactored plugin life-cycle hooks by moving the automated daily file cleanup cron scheduling out of the class constructor and into the global plugin activation scope. This ensures full validation compliance and eliminates performance overhead on standard page loads.
+* Fix: Optimized the `handle_encrypted_upload` and `get_bulk_public_keys` functions by removing redundant `get_option('w3mypq_options')` database calls to speed up server processing.
+* Fix: all emoji icons entities.
+* Note: Please review the 2.3.1 changelog regarding the critical template layout rebuild changes.
 
 = 2.3.1 =
 *Release Date - 07 Jun, 2026*

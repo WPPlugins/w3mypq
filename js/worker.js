@@ -1,5 +1,5 @@
-/* Worker -->
-<!-- (C) 2026 axew3.com  -->
+/* w3myPQ Worker -->
+<!-- (C) 2026 axew3.com -->
 */
 
     var dec = new TextDecoder();

@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 2.3.1
+ * Version: 2.3.2
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -39,7 +39,8 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '2.3.1';
+    private $version = '2.3.2';
+    private $w3mypq_opt;
 
     public function __construct() {
 
@@ -53,9 +54,7 @@ class W3MYPQ_Handler {
         add_action( 'wp_enqueue_scripts', array( $this, 'w3mypq_load_scripts' ) );
         add_action( 'wp_enqueue_scripts', array( $this, 'w3mypq_enqueue_style' ) );
 
-        if ( ! wp_next_scheduled( 'w3mypq_cleanup_hook' ) ) {
-            wp_schedule_event( time(), 'daily', 'w3mypq_cleanup_hook' );
-        }
+        // CRON Hook Registration (Scheduling moved to activation hook)
         add_action( 'w3mypq_cleanup_hook', array( $this, 'w3mypq_purge_old_files' ) );
 
         add_filter( 'upload_mimes', array( $this, 'w3mypq_allow_custom_uploads' ) );
@@ -63,6 +62,8 @@ class W3MYPQ_Handler {
         add_action( 'admin_init', array( $this, 'w3mypq_register_settings' ) );
         add_action( 'admin_post_w3mypq_execute_vault_purge', array( $this, 'w3mypq_handle_vault_purge_action' ) );
         add_action( 'user_profile_update_errors', array( $this, 'w3mypq_validate_and_save_profile_keys' ), 10, 3 );
+    
+        $this->w3mypq_opt = empty( get_option('w3mypq_options') ) ? array() : get_option('w3mypq_options');
     }
 
    function w3mypq_allow_custom_uploads( $mimes ) {
@@ -682,12 +683,10 @@ public function handle_encrypted_upload( $request ) {
         return new WP_Error( 'invalid_type', __( 'Security error: Only .w3mypq files are permitted.', 'w3mypq' ), array( 'status' => 403 ) );
     }
 
-    $w3mypq_options = get_option( 'w3mypq_options' );
-
     // --- START OF DAILY USER STORAGE QUOTA SECURITY CHECK BLOCK ---
     // Only enforce rolling limits for authenticated profiles (Guests cannot write to disk)
     if ( $uid > 0 ) {
-        $daily_quota_setting_mb = isset( $w3mypq_options['daily_quota'] ) ? absint( $w3mypq_options['daily_quota'] ) : 100;
+        $daily_quota_setting_mb = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 100;
 
         if ( $daily_quota_setting_mb > 0 ) {
             $quota_max_allowed_bytes = $daily_quota_setting_mb * 1024 * 1024;
@@ -716,7 +715,7 @@ public function handle_encrypted_upload( $request ) {
 
     // --- DYNAMIC MAXIMUM FILE SIZE CEILING SECURITY CHECK ---
 
-    $custom_max_mb = isset( $w3mypq_options['max_upload_size'] ) ? absint( $w3mypq_options['max_upload_size'] ) : 0;
+    $custom_max_mb = isset( $this->w3mypq_opt['max_upload_size'] ) ? absint( $this->w3mypq_opt['max_upload_size'] ) : 2;
 
     if ( $custom_max_mb > 0 ) {
         $max_allowed_bytes = $custom_max_mb * 1024 * 1024;
@@ -819,7 +818,7 @@ public function handle_encrypted_upload( $request ) {
             // --- END CONSOLIDATED STORAGE TRACKING LOG ---
 
             // Is $w3mypq_options data mapping array is valid before checking the index? Fallback to 48
-            $retention_hours = ( isset( $w3mypq_options['file_retention'] ) && ! empty( $w3mypq_options['file_retention'] ) ) ? absint( $w3mypq_options['file_retention'] ) : 48;
+            $retention_hours = ( isset( $this->w3mypq_opt['file_retention'] ) && ! empty( $this->w3mypq_opt['file_retention'] ) ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
             $expiration_seconds = $retention_hours * HOUR_IN_SECONDS;
 
             // Replaced update_option with dynamic transient key (36 characters total length)
@@ -883,9 +882,8 @@ public function get_wp_users( $request ) {
         return new WP_Error( 'invalid_data', __( 'uids must be an array', 'w3mypq' ), array( 'status' => 400 ) );
     }
 
-    $w3_options = get_option( 'w3mypq_options' );
     // Fetch user preferences, falling back safely to 10 if empty
-    $max_allowed_recipients = isset( $w3_options['max_recipients'] ) ? absint( $w3_options['max_recipients'] ) : 10;
+    $max_allowed_recipients = isset( $this->w3mypq_opt['max_recipients'] ) ? absint( $this->w3mypq_opt['max_recipients'] ) : 10;
 
     if ( count( $uidsAry ) > $max_allowed_recipients ) {
         $uidsAry = array_slice( $uidsAry, 0, $max_allowed_recipients );
@@ -1327,9 +1325,20 @@ public function get_wp_users( $request ) {
         return $formatted_size;
     }
 
-
-
-
 }
 
-new W3MYPQ_Handler();
+$w3mypq_handler = new W3MYPQ_Handler();
+
+register_activation_hook( __FILE__, 'w3mypq_plugin_activation' );
+
+function w3mypq_plugin_activation() {
+    if ( ! wp_next_scheduled( 'w3mypq_cleanup_hook' ) ) {
+        wp_schedule_event( time(), 'daily', 'w3mypq_cleanup_hook' );
+    }
+}
+
+register_deactivation_hook( __FILE__, 'w3mypq_plugin_deactivation' );
+
+function w3mypq_plugin_deactivation() {
+    wp_clear_scheduled_hook( 'w3mypq_cleanup_hook' );
+}
