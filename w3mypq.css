@@ -4,7 +4,7 @@
  max-width: 100%;
  min-width:100%;
  background-color:#f1f1f2;
- /* color:#000; */
+ /* color:#000000; */
 }
 
 .wrapw3mypq {
@@ -66,6 +66,18 @@ background-color:#f1f1f2;
   font-size:1.0rem;
 }
 
+#w3mypqWrapEncrypt{
+	/*display:none;*/
+}
+
+#w3mypqWrapDecrypt{
+	display:none;
+}
+
+#w3mypqWrapGenerateKeys{
+	display:none;
+}
+
 #destroySessionHybrid{
 padding:0;
 cursor:pointer;
@@ -82,22 +94,13 @@ cursor:pointer;
   align-items:center;
 }
 
-#w3GenCryptoKeys{
-  margin:20px;
-  padding:15px;
-  font-weight:900;
-  border:2px solid #333;
-  border-radius:8px;
-}
-
 #w3mypq-upanel{
 	text-align:center;
 }
 
 textarea#w3mlkemEncryptTxtInput{
-  width:100%;
-  min-height:200px;
-  margin:0;
+  min-height:150px;
+  min-width:300px;
 }
 
 .keysdown {
@@ -111,18 +114,11 @@ textarea#w3mlkemEncryptTxtInput{
   margin:20px;
 }
 
-.keysdown > a  {
-  color:#FFF;
-}
-
 .w3keysdown {
-  /*background-color:#3B4568;*/
   border-radius:8px;
   border:2px solid #333;
-  /*color: #FFFFFF;*/
   font-size:14px;
   font-weight:900;
-  /*padding:20px;*/
   text-align:center;
   text-decoration:none;
   margin:20px;
@@ -130,11 +126,9 @@ textarea#w3mlkemEncryptTxtInput{
   justify-content:center;
   text-align:center;
   align-items:center;
-  /*min-width:130px;*/
 }
 
 .w3keysdown > a  {
-  /*color:#FFF;*/
   padding:20px;
   display:flex;
   justify-content:center;
@@ -144,8 +138,8 @@ textarea#w3mlkemEncryptTxtInput{
   box-shadow: none !important;
   -webkit-tap-highlight-color: transparent !important;
   text-decoration:none;
- /* margin:0;*/
 }
+
 .w3keysdown > a::-moz-focus-inner,
 .w3keysdown > a:focus::-moz-focus-inner,
 button::-moz-focus-inner, .w3keysdown > a:focus,
@@ -157,13 +151,10 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
 }
 
 .w3mypq-uname-tag{
- /* background-color:#191919;*/
   border-radius:8px;
   border-style:none;
   border:2px solid #333;
   box-sizing: border-box;
-  /*max-width:90%;*/
-  /*color: #FFFFFF;*/
   font-size:15px;
   font-weight:900;
   padding: 5px 10px;
@@ -202,42 +193,31 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
   display: inline-block;
   justify-content:center;
   align-items:center;
-  max-width:90%;
-  min-width:90%;
-  /*background-color:#FFF;*/
   padding:0 15px 5px 15px;
   margin:0;
-  /*font-weight:900;*/
 }
 .wrap1-cryptDecryptControls{
  display: inline-block;
   justify-content:center;
   align-items:center;
-  /*margin:0;*/
-  max-width:90%;
-  min-width:90%;
 }
 
 .message-control{
   padding:0 10px;
+  text-align:center;
 }
+
 .ciphertext{
   padding:0 10px;
 }
 
-#w3-user-search,#w3mlkemEncryptTxtInput,#messageCryptPass{
+input#w3-user-search,#w3mlkemEncryptTxtInput{
  font-size:18px;
  margin:0;
  padding:3px;
- /*  background-color: rgba(59, 69, 104, 0.7);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px); */
-  background-color: transparent;
-  /*border: 1px solid rgba(255, 255, 255, 0.1);*/
-  border-radius: 8px;
- /*color:#FFF;*/
+ background-color: transparent;
+ border-radius: 8px;
  border:3px solid #D9D9D9;
-/* box-shadow: 0 4px 12px rgba(0, 210, 255, 0.3);*/
 }
 
 #w3_wrap_link-decrypt-form{
@@ -263,35 +243,33 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
 }
 
 .likeButt,.buttonC,input[type=file],input[type=button], input[type=submit], input[type=reset]{
-  /*background-color:#3B4568;*/
-  border-radius:8px;
-  border-style:none;
-  border:2px solid #333;
+border-radius: 8px;
+  border-style: none;
+  border: 2px solid #333;
   box-sizing: border-box;
-  /*max-width:90%;*/
-  /*color: #FFFFFF;*/
-  font-size:15px;
-  font-weight:900;
-  padding:20px;
-  text-align:center;
-  text-decoration:none;
-  /*margin:20px 0px;*/
+  max-width: 100%; 
+  font-weight: 900;
+  padding: 12px 20px;
+  text-align: center;
+  text-decoration: none;
+  margin: 20px 0px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
-.likeButt,.buttonC,input[type=file]{
-  /*background-color:#3B4568;*/
-  border-radius:8px;
-  border-style:none;
-  border:2px solid #333;
+.likeButt,input[type=file]{
+border-radius: 8px;
+  border-style: none;
+  border: 2px solid #333;
   box-sizing: border-box;
-  max-width:90%;
-  /*color: #FFFFFF;*/
-  /*font-size:2.3rem;*/
-  font-weight:900;
-  padding:20px;
-  text-align:left;
-  text-decoration:none;
-  margin:20px 0px;
+  max-width: 100%;
+  font-weight: 900;
+  padding: 12px 20px; 
+  text-align: center;
+  text-decoration: none;
+  margin: 20px 0px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 #w3downloadPrivate_CKeys:hover,
@@ -301,37 +279,26 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
 .encrypt-button:hover,
 .encrypt-button:focus
 {
- color: #4BEA43;
  text-decoration: none;
 }
 
 input,#w3-search-results {
   background-color:transparent;
-  /*color:#FFF;*/
 }
 
 .likeButt,.buttonC:hover,input:hover,input:focus
 {
- /*color: #4BEA43;*/
  text-decoration: none;
 }
 
-a:link.likeButt,a:visited.likeButt
+a:link.likeButt,a:visited.likeButt,a:hover.likeButt
 {
- /*color: #FFF;*/
  text-decoration: none;
 }
-a:hover.likeButt
-{
- /*color: #4BEA43;*/
- text-decoration: none;
-}
-
 
 #w3loadKeys{
 	padding-top:15px;
 }
-
 
 .w3cbold{
  text-align:center;
@@ -358,22 +325,8 @@ a:hover.likeButt
   text-align:center;
 }
 
-.cCenterD{
-  text-align:center;
-  padding:0;
-  margin-top:10px
-}
-
 .decrypted{
  margin:20px;
-}
-.centerc{
-text-align:center;
-}
-
-.cCenterC{
-  text-align:center;
-  padding:0;
 }
 
 .w3highligth{
@@ -381,36 +334,18 @@ text-align:center;
 font-size:25px;
 }
 
-.kTextC{
- padding:5px 15px;
- background-color:#000;
- color:#FFF;
-}
-
-.desc,.descBig{
-text-align:center;
-}
-
-.big1{
-min-width:350px;font-weight:900;
-}
-
-.backgColor1{
-  background-color:#EFEFEF;
-}
-
-.backgColor2{
-  background-color:#F2F2F2;
-  padding: 15px;
-}
-
 #w3EncryptedLoaded{
-padding:15px;
-margin:15px;
-/*border:2px solid #00d2ff;
+padding:0 15px;
+margin: 0 15px;
+text-align:center;
+/*font-weight:900;
+border:2px solid #00d2ff;
 background:#000F24;*/
 border-radius:10px;
 display:none;
+}
+
+.h2EncryptedLoaded{
 }
 
 #w3-search-results{
@@ -473,19 +408,7 @@ details > summary {
   /*color:#FFF;*/
 }
 
-#w3GenCryptoMLKEMKeysDialog{
-width:70%;
-text-align:center;
-/*border:2px solid #00d2ff;
-background:#000F24;
-border-radius:10px;
-color:#FFF;*/
-font-family: 'Fira Code', monospace;
-}
 
-#wrapGenCryptoMLKEMKeys{
-padding:10px
-}
 .w3GenCryptoMLKEMbutt > p{
   padding:10px;
 }
@@ -547,7 +470,6 @@ font-size:15px;
   overflow-wrap:break-word;
   white-space:wrap;
   word-break:break-all;
-  width:100%;
 }
 
 #w3downloadEncryptedMsg,.decryptedFile{
@@ -556,13 +478,10 @@ font-size:15px;
   word-break:break-all;
 }
 
-
-
 #save-mlkem-status{
    padding: 0 20px;
    text-align:center;
 }
-
 
 /*Preloader*/
 .loader{

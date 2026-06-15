@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 2.3.2
+Stable tag: 3.0.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -114,6 +114,16 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.0 =
+* Release Date - 15 Jun, 2026 *
+* Fix: Resolved a legacy bug present since version 1.0.0 where Guest Mode failed due to an incorrect key loading sequence.
+* Fix: Fixed a security loophole where users could bypass daily limits and continue uploading files if the page was left open after the time limit elapsed, caused by a missing backend transient verification check.
+* Fix - Style: Performed a comprehensive cleanup of `w3mypq.css` and removed remaining unused selectors to establish the definitive, optimized default design.
+* Tweak: Moved the interface toggle JavaScript code from `w3mypg.js` directly to the bottom of `w3mypq_body.html`. The code has been shortened and optimized, neatly containing the encryption, decryption, and key-generation interface elements inside their own wrappers for immediate clarity.
+* Important: This release completely rebuilds core files (`w3mypq_body.html` and `w3mypq.css`). It is not backward-compatible with older custom user templates.
+* Fix: Fixed a potential memory layout crash by adding validation guards to catch detached or empty `ArrayBuffer` data (0 bytes) before decryption begins.
+* Fix: minor fixes all around.
 
 = 2.3.2 =
 * Release Date - 12 Jun, 2026 *

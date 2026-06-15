@@ -13,7 +13,6 @@ async function genkeys() {
 }
 
 
-
   async function mlKemDsaGetKeys() {
 
   //console.log("PQ KeyGen Started...");
@@ -324,8 +323,8 @@ self.onmessage = async (e) => {
         sender_pub_mldsa
     } = e.data;
 
-    // CRITICAL FIX FOR WORDPRESS.ORG COMPLIANCE & EXECUTION:
-    // Synchronously import our local compiled noble library using the path sent from PHP
+ 
+    // Synchronously import noble library using the path sent from PHP
     if (library_url) {
         try {
             importScripts(library_url);

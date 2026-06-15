@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 2.3.2
+ * Version: 3.0.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -39,7 +39,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '2.3.2';
+    private $version = '3.0';
     private $w3mypq_opt;
 
     public function __construct() {
@@ -62,7 +62,7 @@ class W3MYPQ_Handler {
         add_action( 'admin_init', array( $this, 'w3mypq_register_settings' ) );
         add_action( 'admin_post_w3mypq_execute_vault_purge', array( $this, 'w3mypq_handle_vault_purge_action' ) );
         add_action( 'user_profile_update_errors', array( $this, 'w3mypq_validate_and_save_profile_keys' ), 10, 3 );
-    
+
         $this->w3mypq_opt = empty( get_option('w3mypq_options') ) ? array() : get_option('w3mypq_options');
     }
 
@@ -654,7 +654,6 @@ public function w3mypq_save_profile_key_field( $user_id ) {
 }
 
 
-
 public function handle_encrypted_upload( $request ) {
     $params = $request->get_body_params();
     $files  = $request->get_file_params();
@@ -696,7 +695,7 @@ public function handle_encrypted_upload( $request ) {
 
             $incoming_payload_size = isset( $params['total_file_size'] ) ? absint( $params['total_file_size'] ) : $raw_file['size'];
 
-            // ?? CRITICAL FIX: HARD STOP GUARD
+            // CRITICAL FIX: HARD STOP GUARD
             // If the user have ALREADY burned through the quota allocation entirely,
             // or if this incoming transaction pushes them over the edge, block
             if ( $current_usage_bytes_logged >= $quota_max_allowed_bytes || ( $current_usage_bytes_logged + $incoming_payload_size ) > $quota_max_allowed_bytes ) {
@@ -707,6 +706,25 @@ public function handle_encrypted_upload( $request ) {
                         size_format( max( 0, $quota_max_allowed_bytes - $current_usage_bytes_logged ) )
                     ),
                     array( 'status' => 403 )
+                );
+            }
+
+            // ADDED CONCURRENT SHIELD: Claim full bandwidth immediately on Chunk 0
+            // Drops parallel JS-bypass uploads instantly on their first byte.
+            if ( 0 === $chunk_index ) {
+                $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_transient_key );
+                $current_time = time();
+
+                if ( $timeout_timestamp && $timeout_timestamp > $current_time ) {
+                    $remaining_ttl = $timeout_timestamp - $current_time;
+                } else {
+                    $remaining_ttl = DAY_IN_SECONDS;
+                }
+
+                set_transient(
+                    $quota_tracking_transient_key,
+                    $current_usage_bytes_logged + $incoming_payload_size,
+                    $remaining_ttl
                 );
             }
         }
@@ -790,30 +808,9 @@ public function handle_encrypted_upload( $request ) {
 
            // --- START CONSOLIDATED STORAGE TRACKING LOG ---
             if ( $uid > 0 ) {
-                $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
-                $current_usage_bytes_logged   = absint( get_transient( $quota_tracking_transient_key ) );
+                // ?? FIXED: Size was pre-allocated on Chunk 0!
+                // We keep this structure untouched to log information or allow system filtering hooks.
                 $final_assembled_file_size_bytes = @filesize( $destination );
-
-                if ( $final_assembled_file_size_bytes > 0 ) {
-                    // Fetch the original expiration time row from the database
-                    $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_transient_key );
-                    $current_time = time();
-
-                    // If a transient already exists and is active, lock onto its remaining seconds!
-                    if ( $timeout_timestamp && $timeout_timestamp > $current_time ) {
-                        $remaining_ttl = $timeout_timestamp - $current_time;
-                    } else {
-                        // Otherwise, this is their first upload of the day: start a fresh 24 hours
-                        $remaining_ttl = DAY_IN_SECONDS;
-                    }
-
-                    // Update the tracked bytes while preserving the original countdown clock
-                    set_transient(
-                        $quota_tracking_transient_key,
-                        $current_usage_bytes_logged + $final_assembled_file_size_bytes,
-                        $remaining_ttl
-                    );
-                }
             }
             // --- END CONSOLIDATED STORAGE TRACKING LOG ---
 
@@ -843,6 +840,7 @@ public function handle_encrypted_upload( $request ) {
         'message' => sprintf( 'Chunk %d received successfully.', $chunk_index ),
     ) );
 }
+
 
 
 public function get_wp_users( $request ) {
