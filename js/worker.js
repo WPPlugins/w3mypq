@@ -323,7 +323,7 @@ self.onmessage = async (e) => {
         sender_pub_mldsa
     } = e.data;
 
- 
+
     // Synchronously import noble library using the path sent from PHP
     if (library_url) {
         try {

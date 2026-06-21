@@ -331,7 +331,16 @@ a:link.likeButt,a:visited.likeButt,a:hover.likeButt
 
 .w3highligth{
 /*color:#00d2ff;*/
-font-size:25px;
+margin: 15px 0 10px 0; 
+font-size: 13px; 
+padding: 4px 0; 
+text-align:center; 
+/*width: 90%; */
+display: block;
+}
+
+#w3-max-upload-display{ 
+	padding: 10px;
 }
 
 #w3EncryptedLoaded{

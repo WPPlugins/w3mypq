@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 3.0.0
+ * Version: 3.0.1
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -53,6 +53,7 @@ class W3MYPQ_Handler {
 
         add_action( 'wp_enqueue_scripts', array( $this, 'w3mypq_load_scripts' ) );
         add_action( 'wp_enqueue_scripts', array( $this, 'w3mypq_enqueue_style' ) );
+        add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_w3mypq_footer_script' ) );
 
         // CRON Hook Registration (Scheduling moved to activation hook)
         add_action( 'w3mypq_cleanup_hook', array( $this, 'w3mypq_purge_old_files' ) );
@@ -164,6 +165,37 @@ class W3MYPQ_Handler {
     }
 
 
+function enqueue_w3mypq_footer_script() {
+
+    if ( $this->should_load() ) {
+
+     $custom_plugin_dir = WP_PLUGIN_DIR . '/w3mypq-custom/w3mypq-common-display.js';
+     $default_file = W3MYPQ_PLUGIN_DIR . 'w3mypq-common-display.js';
+
+    if ( file_exists( $custom_plugin_dir ) ) {
+
+        $jsWCD = WP_PLUGIN_URL . '/w3mypq-custom/w3mypq-common-display.js';
+    }
+
+    if ( file_exists( $default_file ) ) {
+
+        $jsWCD = W3MYPQ_PLUGIN_URL . 'w3mypq-common-display.js';
+    }
+
+    if( ! isset($jsWCD) ) return;
+
+        wp_enqueue_script(
+            'w3mypq-common-display',
+            $jsWCD,
+            array(),
+            '3.0.0',
+            true
+        );
+    }
+}
+
+
+
 function w3mypq_enqueue_style() {
 
   if ( $this->should_load() ) {
@@ -226,7 +258,7 @@ public function w3mypq_getBody_short() {
 
         $current_user = wp_get_current_user();
 
-        // Extract roles (if guest, array will be empty)
+        // Extract roles
         $user_roles = (array) $current_user->roles;
 
         // Check if the user has any matching role in the allowed list
@@ -1225,6 +1257,19 @@ public function get_wp_users( $request ) {
 
 
 # COMMON HELPERS
+
+  public function clean_html_js_comments_spaces($content) {
+    // Remove all HTML comments across all rows
+    $content = preg_replace( '/<!--([\s\S]*?)-->/', '', $content );
+    // Remove all CSS/JS block comments
+    $content = preg_replace( '/\/\*([\s\S]*?)\*\//', '', $content );
+    // Compress newlines, tabs, and multiple spaces into a single space
+    $content = preg_replace( '/[\r\n\t]+/', ' ', $content );
+    $content = preg_replace( '/\s+/', ' ', $content );
+
+    return trim( $content );
+}
+
 
     /**
      * Extracts, sanitizes, and verifies a PQ Public key string strictly from within boundaries.

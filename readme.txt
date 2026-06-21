@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -25,7 +25,6 @@ What you must know: This plugin aims to be a high-security tool that guarantees 
 * Implements ML-KEM 1024 for post-quantum key encapsulation.
 * Supports ML-DSA 87 signatures for sender verification.
 * Utilizes AES-GCM-256 for symmetric file encryption.
-* Leverages SHA-512 for cryptographic integrity verification.
 * Encrypts files locally in the browser before upload (Zero-Knowledge).
 * Supports sharing files with one or more recipients.
 * Displays the user's daily upload quota and the remaining time until it resets.
@@ -66,12 +65,13 @@ To preserve customizations during updates:
 
    * `w3mypq.css`
    * `w3mypq_body.html`
+   * `w3mypq-common-display.js`
 3. The plugin automatically loads these files when present.
 4. If the custom files are not found, the default plugin files are used.
 
 == Frequently Asked Questions ==
 
-= Client-Side Limitations & Server Capacity = 
+= Client-Side Limitations & Server Capacity =
 
 The size of the files that can be encrypted depends entirely on the processor power and RAM of the device running the browser. Remember, all file encryption and decryption happen directly client-side within the browser. Furthermore, while you can easily encrypt files to create a 500MB or even 1GB payload, you must also account for connection speeds and the server's capacity to handle uploading or downloading such large amounts of data.
 
@@ -114,6 +114,12 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.1 =
+* Release Date - 16 Jun, 2026 *
+* Fix: Implemented a definitive template fix by moving all front-end interface and functionality JavaScript out of the HTML file and into a new dedicated script: `w3mypq-common-display.js`. This resolves the `wpautop` paragraph tag injections that were breaking script execution on specific themes.
+* See: https://wordpress.org/support/topic/3-0-0-template-problems/
+* Fix: Moved CSS styles and selectors previously injected via JavaScript directly into the `w3mypq.css` stylesheet.
 
 = 3.0.0 =
 * Release Date - 15 Jun, 2026 *
