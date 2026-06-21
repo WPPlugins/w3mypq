@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.1
+Stable tag: 3.0.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -114,6 +114,13 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.2 =
+* Release Date - 21 Jun, 2026 *
+* Fix: Hardened binary file format against recipient-list metadata tampering using AES-256-GCM AEAD (Authenticated Associated Data).
+* Fix: Clarified misleading status explanations on alert notices.
+* Add: an help function so to mitigate the problem of the wpautop WordPress function.
+* See: https://wordpress.org/support/topic/3-0-0-template-problems/ to read applied solutions and helps.
 
 = 3.0.1 =
 * Release Date - 16 Jun, 2026 *

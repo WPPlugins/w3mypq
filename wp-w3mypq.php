@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 3.0.1
+ * Version: 3.0.2
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -140,7 +140,7 @@ class W3MYPQ_Handler {
                 }
             }
 
-            // Safely package and localize the config object directly onto our core script
+            // Package and localize the config object onto the core script.
             // WordPress will automatically handle escaping, json encoding, and variable translation safely.
             wp_localize_script( 'w3mypq-core', 'w3mypqConfig', array(
                 'root'                => esc_url_raw( rest_url('w3mypq/v1/') ),
@@ -193,7 +193,6 @@ function enqueue_w3mypq_footer_script() {
         );
     }
 }
-
 
 
 function w3mypq_enqueue_style() {
@@ -284,13 +283,15 @@ public function w3mypq_getBody_short() {
     if ( file_exists( $custom_plugin_dir ) ) {
         ob_start();
         include $custom_plugin_dir;
-        return ob_get_clean();
+        #return ob_get_clean();
+        return $this->remove_html_and_js_comments(ob_get_clean());
     }
 
     if ( file_exists( $default_file ) ) {
         ob_start();
         include $default_file;
-        return ob_get_clean();
+        #return ob_get_clean();
+        return $this->remove_html_and_js_comments(ob_get_clean());
     }
 
     return '<h2>' . esc_html__( 'The file w3mypq_body.html was not found in the w3mypq plugin folder.', 'w3mypq' ) . '</h2>';
@@ -1258,7 +1259,7 @@ public function get_wp_users( $request ) {
 
 # COMMON HELPERS
 
-  public function clean_html_js_comments_spaces($content) {
+  public function remove_html_and_js_comments($content) {
     // Remove all HTML comments across all rows
     $content = preg_replace( '/<!--([\s\S]*?)-->/', '', $content );
     // Remove all CSS/JS block comments

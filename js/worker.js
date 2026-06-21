@@ -191,11 +191,10 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
     const kemEngine = noblePQC.ml_kem1024;
     const dsaEngine = noblePQC.ml_dsa87;
 
-// to be changed on decrypt for different FIPS 205
-    const SIG_SIZE = 4627; // Official FIPS 204 / Noble 0.6.x length
+    const SIG_SIZE = 4627;
     const CT_SIZE = 1568;
     const BLOCK_SIZE = 1604;
-    const headerSize = 6; //
+    const headerSize = 6;
 
     const fileBytes = new Uint8Array(fileBuffer);
     let signedPayload;
@@ -203,8 +202,6 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
 
     if (senderDsaPrivateKeyHex && senderDsaPrivateKeyHex.length > 0) {
         const dsaPrivKey = w3HexToUint8(senderDsaPrivateKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase());
-
-        // FIPS 204 context is an empty object by default in Noble
         const signature = dsaEngine.sign(fileBytes, dsaPrivKey, { context: new Uint8Array(0) });
 
         signedPayload = new Uint8Array(SIG_SIZE + fileBytes.length);
@@ -217,31 +214,65 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
 
     const masterKeyBytes = crypto.getRandomValues(new Uint8Array(32));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const aesKey = await crypto.subtle.importKey("raw", masterKeyBytes, {name: "AES-GCM"}, false, ["encrypt"]);
-    const encryptedData = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, signedPayload));
 
-    const totalSize = headerSize + (recipientKeys.length * BLOCK_SIZE) + 12 + encryptedData.length;
+    // Calculate total buffer allocation upfront
+    const recipientSectionSize = recipientKeys.length * BLOCK_SIZE;
+    const metadataHeaderSize = headerSize + recipientSectionSize;
+
+    // 1. Initialize the final output array
+    // We don't know encryptedData.length yet, but we allocate plenty or calculate it (signedPayload.length + 16 bytes GCM tag)
+    const estimatedCiphertextSize = signedPayload.length + 16;
+    const totalSize = metadataHeaderSize + 12 + estimatedCiphertextSize;
     const finalBuffer = new Uint8Array(totalSize);
 
+    // 2. Build the unencrypted Header Metadata structure first
     new TextEncoder().encodeInto("W3PQ", finalBuffer.subarray(0, 4));
     finalBuffer[4] = recipientKeys.length;
     finalBuffer[5] = isSigned;
 
+    // 3. Process the ML-KEM loop directly into the final array
     let offset = headerSize;
     for (const pk of recipientKeys) {
         const { cipherText, sharedSecret } = await kemEngine.encapsulate(pk);
         const wrappedKey = new Uint8Array(32);
-        for (let j = 0; j < 32; j++) wrappedKey[j] = masterKeyBytes[j] ^ sharedSecret[j];
+        for (let j = 0; j < 32; j++) {
+            wrappedKey[j] = masterKeyBytes[j] ^ sharedSecret[j];
+        }
         finalBuffer.set(new Uint8Array(4), offset);
         finalBuffer.set(new Uint8Array(cipherText), offset + 4);
         finalBuffer.set(wrappedKey, offset + 4 + CT_SIZE);
         offset += BLOCK_SIZE;
     }
 
+    // 4. Extract the complete metadata section to use as AEAD "additionalData"
+    const additionalDataBuffer = finalBuffer.subarray(0, metadataHeaderSize);
+
+    // 5. Perform Authenticated Encryption binding the metadata section
+    const aesKey = await crypto.subtle.importKey("raw", masterKeyBytes, {name: "AES-GCM"}, false, ["encrypt"]);
+    const encryptedData = new Uint8Array(await crypto.subtle.encrypt(
+        {
+            name: "AES-GCM",
+            iv: iv,
+            additionalData: additionalDataBuffer // Cryptographically binds all recipient blocks
+        },
+        aesKey,
+        signedPayload
+    ));
+
+    // Zero out sensitive master key memory components
+    masterKeyBytes.fill(0);
+
+    // 6. Write the final IV and payload into the remaining offset space
     finalBuffer.set(iv, offset);
     finalBuffer.set(encryptedData, offset + 12);
-    return new Blob([finalBuffer], { type: "application/octet-stream" });
+
+    // Slice to the exact actual size in case padding or tag estimation varied
+    const preciseTotalSize = metadataHeaderSize + 12 + encryptedData.length;
+    const exactFinalBuffer = finalBuffer.subarray(0, preciseTotalSize);
+
+    return new Blob([exactFinalBuffer], { type: "application/octet-stream" });
 }
+
 
 
 
@@ -250,8 +281,7 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, lib
     const kemEngine = noblePQC.ml_kem1024;
     const dsaEngine = noblePQC.ml_dsa87;
 
-// to be changed on encrypt for different FIPS 205
-    const SIG_SIZE = 4627; // Official FIPS 204 / Noble 0.6.x length
+    const SIG_SIZE = 4627;
     const headerSize = 6;
     const CT_SIZE = 1568;
     const BLOCK_SIZE = 1604;
@@ -261,7 +291,19 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, lib
     const recipientCount = view.getUint8(4);
     const isSigned = view.getUint8(5);
 
-    const ivOffset = headerSize + (recipientCount * BLOCK_SIZE);
+    // --- NEW AEAD STRATEGY: PREPARE ADDITIONAL DATA ---
+    // Extract the complete unencrypted metadata header block
+    const metadataHeaderSize = headerSize + (recipientCount * BLOCK_SIZE);
+
+    // Safety boundaries check to avoid malformed inputs crashing memory
+    if (metadataHeaderSize + 12 > arrayBuffer.byteLength) {
+        throw new Error("Invalid payload: File header bounds mismatch.");
+    }
+
+    const additionalDataBuffer = new Uint8Array(arrayBuffer, 0, metadataHeaderSize);
+    // --------------------------------------------------
+
+    const ivOffset = metadataHeaderSize;
     const iv = new Uint8Array(arrayBuffer.slice(ivOffset, ivOffset + 12));
     const encryptedData = arrayBuffer.slice(ivOffset + 12);
 
@@ -276,7 +318,22 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, lib
             for (let j = 0; j < 32; j++) masterKey[j] = wk[j] ^ sharedSecret[j];
 
             const aesKey = await crypto.subtle.importKey("raw", masterKey, { name: "AES-GCM" }, false, ["decrypt"]);
-            const decryptedBundle = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, encryptedData);
+
+            // --- UPDATED AEAD DECRYPTION CALL ---
+            const decryptedBundle = await crypto.subtle.decrypt(
+                {
+                    name: "AES-GCM",
+                    iv: iv,
+                    additionalData: additionalDataBuffer // Validates entire recipient layout alignment
+                },
+                aesKey,
+                encryptedData
+            );
+            // ------------------------------------
+
+            // Memory cleanup of local key array
+            masterKey.fill(0);
+
             const bundleU8 = new Uint8Array(decryptedBundle);
 
             if (isSigned === 1) {
@@ -287,27 +344,28 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, lib
                     const cleanHex = senderDsaPublicKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase();
                     const senderPubKey = w3HexToUint8(cleanHex);
 
-                    // Final Check Log
-                    //console.log("FIPS 204 Verify Check:", { sig: vSig.length, file: vFile.length, pub: senderPubKey.length });
-
-                isAuthentic = await dsaEngine.verify(vSig, vFile, senderPubKey, { context: new Uint8Array(0) });
+                    isAuthentic = await dsaEngine.verify(vSig, vFile, senderPubKey, { context: new Uint8Array(0) });
 
                     if (!isAuthentic) {
-
-                      authorIsAuthentic = isAuthentic;
+                        authorIsAuthentic = isAuthentic;
                         console.error("IDENTITY NOT VERIFIED! ? Check if keys match.");
+                        throw new Error("Signature validation failed."); // Force exit instead of leaking text
                     } else {
-                      authorIsAuthentic = isAuthentic;
+                        authorIsAuthentic = isAuthentic;
                         console.log("IDENTITY VERIFIED SUCCESSFULLY!");
                     }
                 }
                 return vFile.buffer;
             }
             return decryptedBundle;
-        } catch (e) { continue; }
+        } catch (e) {
+            // Continue trying other recipient blocks if a standard error happens
+            continue;
+        }
     }
-    throw new Error("No matching key found.");
+    throw new Error("No matching key found or file tampered with.");
 }
+
 
 
 self.onmessage = async (e) => {
