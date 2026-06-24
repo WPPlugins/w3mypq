@@ -630,6 +630,10 @@ font-size:15px;
     right: 0;
 }
 
+.w3mypq-drawer h4{
+	color:#FFFFFF;
+}
+
 /* Activation States */
 .w3mypq-overlay.active {
     opacity: 1;

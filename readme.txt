@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.2
+Stable tag: 3.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,7 +103,9 @@ AES-GCM is the symmetric encryption algorithm used to encrypt and decrypt the bu
 
 Guest mode allows visitors to perform encryption and decryption locally without creating an account.
 
-Files do not need to be uploaded to the server when using guest mode.
+Files are not uploaded to the server when using guest mode.
+
+Files encrypted in Guest mode (or with no recipients) cannot be signed.
 
 = How is the Noble library used? =
 
@@ -114,6 +116,19 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.3 =
+*Release Date - 24 Jun, 2026*
+* Critical: Security architecture upgrade. Due to foundational cryptographic hardening, all files encrypted with version 3.0.2 or earlier are no longer compatible and cannot be decrypted by this version (3.0.3>).
+* Fix: Resolved a calculation error in the rolling daily storage quota tracker where the user usage transient computed incorrect totals.
+* Tweak: Cleaned up chunk-index loop evaluations to ensure storage limits are applied accurately across all upload sizes.
+* Fix: Activate the storage view drawer elements only when required.
+* Files: /js/w3mypq.js and /js/worker.js
+* Fix: Standardized FIPS-204 signature context structures to an explicit domain separation text layout string, introducing a strict policy gatekeeper to drop signed payloads if sender public validation keys are omitted.
+* Fix: Restored true thread-safe cryptographic verification on the Web Worker pipeline, converting signature evaluations into explicit async object payload handshakes ({ buffer, isAuthentic }) to pass verified identity states cleanly to the frontend interface.
+* Fix: As 3.0.2 - implemented absolute AEAD integrity protection across the envelope header, binding the recipient index metadata parameters directly into the AES-GCM Additional Authenticated Data (AAD) block via zero-copy views to permanently block unauthorized file-tampering or slot-swapping attacks.
+* Fix: Hardened multi-recipient encryption arrays by wrapping the decapsulated ML-KEM-1024 shared secrets inside a secure SHA-256 digest layer to eliminate master-key linear relationship vulnerabilities.
+* Note: As of version 3.0.3, files encrypted in Guest mode (with no recipients) should NOT be signed, or the "Personal" decryption will fail.
 
 = 3.0.2 =
 * Release Date - 21 Jun, 2026 *

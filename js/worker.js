@@ -186,10 +186,11 @@ function hexToUint8Array(hexInput) {
 
 
 
-async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, library_url, senderDsaPrivateKeyHex) {
+async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, senderDsaPrivateKeyHex, activeNobleEngine) {
 
-    const kemEngine = noblePQC.ml_kem1024;
-    const dsaEngine = noblePQC.ml_dsa87;
+    // Dynamic engine fallback mapping
+    const kemEngine = activeNobleEngine ? activeNobleEngine.ml_kem1024 : noblePQC.ml_kem1024;
+    const dsaEngine = activeNobleEngine ? activeNobleEngine.ml_dsa87 : noblePQC.ml_dsa87;
 
     const SIG_SIZE = 4627;
     const CT_SIZE = 1568;
@@ -201,11 +202,22 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
     let isSigned = 0;
 
     if (senderDsaPrivateKeyHex && senderDsaPrivateKeyHex.length > 0) {
-        const dsaPrivKey = w3HexToUint8(senderDsaPrivateKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase());
-        const signature = dsaEngine.sign(fileBytes, dsaPrivKey, { context: new Uint8Array(0) });
+        const cleanedHex = senderDsaPrivateKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase();
+        const dsaPrivKey = w3HexToUint8(cleanedHex);
+
+        if (dsaPrivKey.length !== 4896) {
+            throw new Error(`w3mypq Cryptographic Error: Expected a 4896-byte array, got length=${dsaPrivKey.length}.`);
+        }
+
+        // ? SECURITY FIX: Enforce the explicit domain separation context string
+        const signatureCtx = new TextEncoder().encode("w3mypq-file-sig-v1");
+
+        // ML-DSA signature generation is synchronous in noble-post-quantum
+        const signatureResult = dsaEngine.sign(fileBytes, dsaPrivKey, { context: signatureCtx });
+        const cleanSignatureBytes = new Uint8Array(signatureResult);
 
         signedPayload = new Uint8Array(SIG_SIZE + fileBytes.length);
-        signedPayload.set(signature);
+        signedPayload.set(cleanSignatureBytes);
         signedPayload.set(fileBytes, SIG_SIZE);
         isSigned = 1;
     } else {
@@ -215,58 +227,56 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
     const masterKeyBytes = crypto.getRandomValues(new Uint8Array(32));
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
-    // Calculate total buffer allocation upfront
     const recipientSectionSize = recipientKeys.length * BLOCK_SIZE;
     const metadataHeaderSize = headerSize + recipientSectionSize;
 
-    // 1. Initialize the final output array
-    // We don't know encryptedData.length yet, but we allocate plenty or calculate it (signedPayload.length + 16 bytes GCM tag)
     const estimatedCiphertextSize = signedPayload.length + 16;
     const totalSize = metadataHeaderSize + 12 + estimatedCiphertextSize;
     const finalBuffer = new Uint8Array(totalSize);
 
-    // 2. Build the unencrypted Header Metadata structure first
     new TextEncoder().encodeInto("W3PQ", finalBuffer.subarray(0, 4));
-    finalBuffer[4] = recipientKeys.length;
-    finalBuffer[5] = isSigned;
 
-    // 3. Process the ML-KEM loop directly into the final array
+    const headerView = new DataView(finalBuffer.buffer);
+    headerView.setUint8(4, recipientKeys.length);
+    headerView.setUint8(5, isSigned);
+
     let offset = headerSize;
     for (const pk of recipientKeys) {
         const { cipherText, sharedSecret } = await kemEngine.encapsulate(pk);
+
+        const sharedSecretHashBuffer = await crypto.subtle.digest("SHA-256", sharedSecret);
+        const sharedSecretHash = new Uint8Array(sharedSecretHashBuffer);
+
         const wrappedKey = new Uint8Array(32);
         for (let j = 0; j < 32; j++) {
-            wrappedKey[j] = masterKeyBytes[j] ^ sharedSecret[j];
+            wrappedKey[j] = masterKeyBytes[j] ^ sharedSecretHash[j];
         }
-        finalBuffer.set(new Uint8Array(4), offset);
+
+        finalBuffer.fill(0, offset, offset + 4);
         finalBuffer.set(new Uint8Array(cipherText), offset + 4);
         finalBuffer.set(wrappedKey, offset + 4 + CT_SIZE);
         offset += BLOCK_SIZE;
     }
 
-    // 4. Extract the complete metadata section to use as AEAD "additionalData"
+    // ? PERFORMANCE & INTEGRITY FIX: Use .subarray to guarantee correct AEAD tracking binding
     const additionalDataBuffer = finalBuffer.subarray(0, metadataHeaderSize);
 
-    // 5. Perform Authenticated Encryption binding the metadata section
     const aesKey = await crypto.subtle.importKey("raw", masterKeyBytes, {name: "AES-GCM"}, false, ["encrypt"]);
     const encryptedData = new Uint8Array(await crypto.subtle.encrypt(
         {
             name: "AES-GCM",
             iv: iv,
-            additionalData: additionalDataBuffer // Cryptographically binds all recipient blocks
+            additionalData: additionalDataBuffer
         },
         aesKey,
         signedPayload
     ));
 
-    // Zero out sensitive master key memory components
     masterKeyBytes.fill(0);
 
-    // 6. Write the final IV and payload into the remaining offset space
     finalBuffer.set(iv, offset);
     finalBuffer.set(encryptedData, offset + 12);
 
-    // Slice to the exact actual size in case padding or tag estimation varied
     const preciseTotalSize = metadataHeaderSize + 12 + encryptedData.length;
     const exactFinalBuffer = finalBuffer.subarray(0, preciseTotalSize);
 
@@ -275,11 +285,11 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, librar
 
 
 
+async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, senderDsaPublicKeyHex, activeNobleEngine) {
 
-async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, library_url, senderDsaPublicKeyHex) {
-
-    const kemEngine = noblePQC.ml_kem1024;
-    const dsaEngine = noblePQC.ml_dsa87;
+    // Dynamic engine mapping to align with multi-thread configurations
+    const kemEngine = activeNobleEngine ? activeNobleEngine.ml_kem1024 : noblePQC.ml_kem1024;
+    const dsaEngine = activeNobleEngine ? activeNobleEngine.ml_dsa87 : noblePQC.ml_dsa87;
 
     const SIG_SIZE = 4627;
     const headerSize = 6;
@@ -291,17 +301,14 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, lib
     const recipientCount = view.getUint8(4);
     const isSigned = view.getUint8(5);
 
-    // --- NEW AEAD STRATEGY: PREPARE ADDITIONAL DATA ---
-    // Extract the complete unencrypted metadata header block
     const metadataHeaderSize = headerSize + (recipientCount * BLOCK_SIZE);
 
-    // Safety boundaries check to avoid malformed inputs crashing memory
     if (metadataHeaderSize + 12 > arrayBuffer.byteLength) {
         throw new Error("Invalid payload: File header bounds mismatch.");
     }
 
+    // Avoid .slice() byte copying; parse the exact underlying buffer reference space
     const additionalDataBuffer = new Uint8Array(arrayBuffer, 0, metadataHeaderSize);
-    // --------------------------------------------------
 
     const ivOffset = metadataHeaderSize;
     const iv = new Uint8Array(arrayBuffer.slice(ivOffset, ivOffset + 12));
@@ -312,56 +319,70 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, lib
         const ct = new Uint8Array(arrayBuffer.slice(offset + 4, offset + 4 + CT_SIZE));
         const wk = new Uint8Array(arrayBuffer.slice(offset + 4 + CT_SIZE, offset + 4 + CT_SIZE + 32));
 
+        let decryptedBundle;
+
         try {
             const sharedSecret = await kemEngine.decapsulate(ct, sk);
+
+            const sharedSecretHashBuffer = await crypto.subtle.digest("SHA-256", sharedSecret);
+            const sharedSecretHash = new Uint8Array(sharedSecretHashBuffer);
+
             const masterKey = new Uint8Array(32);
-            for (let j = 0; j < 32; j++) masterKey[j] = wk[j] ^ sharedSecret[j];
+            for (let j = 0; j < 32; j++) {
+                masterKey[j] = wk[j] ^ sharedSecretHash[j];
+            }
 
             const aesKey = await crypto.subtle.importKey("raw", masterKey, { name: "AES-GCM" }, false, ["decrypt"]);
 
-            // --- UPDATED AEAD DECRYPTION CALL ---
-            const decryptedBundle = await crypto.subtle.decrypt(
+            decryptedBundle = await crypto.subtle.decrypt(
                 {
                     name: "AES-GCM",
                     iv: iv,
-                    additionalData: additionalDataBuffer // Validates entire recipient layout alignment
+                    additionalData: additionalDataBuffer
                 },
                 aesKey,
                 encryptedData
             );
-            // ------------------------------------
 
-            // Memory cleanup of local key array
-            masterKey.fill(0);
+            masterKey.fill(0); // Instantly scrub symmetric data footprint
 
-            const bundleU8 = new Uint8Array(decryptedBundle);
-
-            if (isSigned === 1) {
-                const vSig = Uint8Array.from(bundleU8.slice(0, SIG_SIZE));
-                const vFile = Uint8Array.from(bundleU8.slice(SIG_SIZE));
-
-                if (senderDsaPublicKeyHex && senderDsaPublicKeyHex.length > 500) {
-                    const cleanHex = senderDsaPublicKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase();
-                    const senderPubKey = w3HexToUint8(cleanHex);
-
-                    isAuthentic = await dsaEngine.verify(vSig, vFile, senderPubKey, { context: new Uint8Array(0) });
-
-                    if (!isAuthentic) {
-                        authorIsAuthentic = isAuthentic;
-                        console.error("IDENTITY NOT VERIFIED! ? Check if keys match.");
-                        throw new Error("Signature validation failed."); // Force exit instead of leaking text
-                    } else {
-                        authorIsAuthentic = isAuthentic;
-                        console.log("IDENTITY VERIFIED SUCCESSFULLY!");
-                    }
-                }
-                return vFile.buffer;
-            }
-            return decryptedBundle;
         } catch (e) {
-            // Continue trying other recipient blocks if a standard error happens
-            continue;
+            continue; // Fall through to subsequent recipient slots
         }
+
+        const bundleU8 = new Uint8Array(decryptedBundle);
+        let isAuthentic = false;
+
+        if (isSigned === 1) {
+            const vSig = Uint8Array.from(bundleU8.slice(0, SIG_SIZE));
+            const vFile = Uint8Array.from(bundleU8.slice(SIG_SIZE));
+
+            if (senderDsaPublicKeyHex && senderDsaPublicKeyHex.length > 500) {
+                const cleanHex = senderDsaPublicKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase();
+                const senderPubKey = w3HexToUint8(cleanHex);
+
+                // SECURITY FIX: Enforce the explicit domain separation context string
+                const signatureCtx = new TextEncoder().encode("w3mypq-file-sig-v1");
+
+                // ML-DSA verification runs synchronously in the underlying noble post-quantum engine
+                isAuthentic = dsaEngine.verify(vSig, vFile, senderPubKey, { context: signatureCtx });
+
+                if (!isAuthentic) {
+                    console.error("IDENTITY NOT VERIFIED! Check if keys match.");
+                    throw new Error("Signature validation failed: Sender identity verification crashed.");
+                } else {
+                    console.log("IDENTITY VERIFIED SUCCESSFULLY!");
+                }
+            } else {
+                // Block files declaring signature data if no valid verification key is supplied
+                throw new Error("Cryptographic Policy Violation: File is signed, but no valid sender verification public key was supplied.");
+            }
+
+            return { buffer: vFile.buffer, isAuthentic: isAuthentic };
+        }
+
+        // Return file data safely with false validation status for intentionally unsigned operations
+        return { buffer: decryptedBundle, isAuthentic: false };
     }
     throw new Error("No matching key found or file tampered with.");
 }
@@ -415,7 +436,7 @@ self.onmessage = async (e) => {
 
         try {
             let dataToEncrypt = (files && files.length > 0) ? await packFiles(files) : buffer;
-            const result = await encryptFileForMultipleMLKEM1024(dataToEncrypt, importedKeys, library_url, senderDsaPrivateKeyHex);
+            const result = await encryptFileForMultipleMLKEM1024(dataToEncrypt, importedKeys, senderDsaPrivateKeyHex);
 
             self.postMessage({ type: 'DONE', result: result });
         } catch (err) {
@@ -426,13 +447,15 @@ self.onmessage = async (e) => {
     // ==========================================
     // ACTION: MLKEM_DECRYPT
     // ==========================================
-    if (action === 'MLKEM_DECRYPT') {
+        if (action === 'MLKEM_DECRYPT') {
         try {
-            const decryptedPackedBuffer = await decryptFileForMultipleMLKEM1024(buffer, privateKey, library_url, sender_pub_mldsa);
+            // Extract both the decrypted payload and the verified authentic status from the returned object package
+            const { buffer: decryptedPackedBuffer, isAuthentic } = await decryptFileForMultipleMLKEM1024(buffer, privateKey, sender_pub_mldsa);
 
             const unpacked = await unpackFiles(decryptedPackedBuffer);
             const transferables = unpacked.files.map(f => f.data.buffer || f.data);
 
+            // Pristine post-quantum verified status sent straight to frontend DOM elements
             self.postMessage({ type: 'DONE_DECRYPT', result: { unpacked, isAuthentic } }, transferables);
             self.close();
         } catch (err) {
@@ -440,8 +463,9 @@ self.onmessage = async (e) => {
         }
     }
 
+
     // ==========================================
-    // ACTION: ML_KEMDSA_GETKEYS
+    // ACTION: ML_DSA_GETKEYS
     // ==========================================
     if (action === 'ML_KEMDSA_GETKEYS') {
         try {

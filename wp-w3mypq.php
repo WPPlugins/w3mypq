@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 3.0.2
+ * Version: 3.0.3
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -718,7 +718,7 @@ public function handle_encrypted_upload( $request ) {
     // --- START OF DAILY USER STORAGE QUOTA SECURITY CHECK BLOCK ---
     // Only enforce rolling limits for authenticated profiles (Guests cannot write to disk)
     if ( $uid > 0 ) {
-        $daily_quota_setting_mb = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 100;
+        $daily_quota_setting_mb = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 20;
 
         if ( $daily_quota_setting_mb > 0 ) {
             $quota_max_allowed_bytes = $daily_quota_setting_mb * 1024 * 1024;
@@ -726,12 +726,22 @@ public function handle_encrypted_upload( $request ) {
             $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
             $current_usage_bytes_logged   = absint( get_transient( $quota_tracking_transient_key ) );
 
-            $incoming_payload_size = isset( $params['total_file_size'] ) ? absint( $params['total_file_size'] ) : $raw_file['size'];
+            // Get the size of the CURRENT chunk being uploaded right now
+            $current_chunk_size = isset( $raw_file['size'] ) ? absint( $raw_file['size'] ) : 0;
 
-            // CRITICAL FIX: HARD STOP GUARD
-            // If the user have ALREADY burned through the quota allocation entirely,
-            // or if this incoming transaction pushes them over the edge, block
-            if ( $current_usage_bytes_logged >= $quota_max_allowed_bytes || ( $current_usage_bytes_logged + $incoming_payload_size ) > $quota_max_allowed_bytes ) {
+            // Get the total expected file size for the guard check
+            $total_file_size = isset( $params['total_file_size'] ) ? absint( $params['total_file_size'] ) : $current_chunk_size;
+
+            // CRITICAL FIX: Guard evaluation logic
+            // On Chunk 0, we check if the entire file fits in the remaining quota.
+            // On subsequent chunks, we only check if the current usage has somehow blown past the max.
+            if ( 0 === $chunk_index ) {
+                $is_quota_exceeded = ( $current_usage_bytes_logged + $total_file_size ) > $quota_max_allowed_bytes;
+            } else {
+                $is_quota_exceeded = ( $current_usage_bytes_logged + $current_chunk_size ) > $quota_max_allowed_bytes;
+            }
+
+            if ( $current_usage_bytes_logged >= $quota_max_allowed_bytes || $is_quota_exceeded ) {
                 return new WP_Error(
                     'quota_exhausted',
                     sprintf(
@@ -742,27 +752,22 @@ public function handle_encrypted_upload( $request ) {
                 );
             }
 
-            // ADDED CONCURRENT SHIELD: Claim full bandwidth immediately on Chunk 0
-            // Drops parallel JS-bypass uploads instantly on their first byte.
-            if ( 0 === $chunk_index ) {
-                $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_transient_key );
-                $current_time = time();
+            // Calculate remaining TTL for the rolling daily limit
+            $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_transient_key );
+            $current_time = time();
+            $remaining_ttl = ( $timeout_timestamp && $timeout_timestamp > $current_time ) ? ( $timeout_timestamp - $current_time ) : DAY_IN_SECONDS;
 
-                if ( $timeout_timestamp && $timeout_timestamp > $current_time ) {
-                    $remaining_ttl = $timeout_timestamp - $current_time;
-                } else {
-                    $remaining_ttl = DAY_IN_SECONDS;
-                }
-
-                set_transient(
-                    $quota_tracking_transient_key,
-                    $current_usage_bytes_logged + $incoming_payload_size,
-                    $remaining_ttl
-                );
-            }
+            // CRITICAL FIX: Increment the transient strictly by the actual processed bytes
+            // This prevents the duplicate total_file_size compound math error on chunk loops.
+            set_transient(
+                $quota_tracking_transient_key,
+                $current_usage_bytes_logged + $current_chunk_size,
+                $remaining_ttl
+            );
         }
     }
     // --- END OF DAILY USER QUOTA CHECK BLOCK ---
+
 
     // --- DYNAMIC MAXIMUM FILE SIZE CEILING SECURITY CHECK ---
 
