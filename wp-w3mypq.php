@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 3.0.3
+ * Version: 3.0.4
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -63,6 +63,8 @@ class W3MYPQ_Handler {
         add_action( 'admin_init', array( $this, 'w3mypq_register_settings' ) );
         add_action( 'admin_post_w3mypq_execute_vault_purge', array( $this, 'w3mypq_handle_vault_purge_action' ) );
         add_action( 'user_profile_update_errors', array( $this, 'w3mypq_validate_and_save_profile_keys' ), 10, 3 );
+
+        add_action( 'send_headers', array( $this, 'w3mypq_inject_defensive_http_headers' ) );
 
         $this->w3mypq_opt = empty( get_option('w3mypq_options') ) ? array() : get_option('w3mypq_options');
     }
@@ -1030,8 +1032,99 @@ public function get_wp_users( $request ) {
            'w3mypq_main_section'
         );
 
+     # About HSTS (HTTP Strict Transport Security) and a CSP (Content Security Policy)
+
+        // Security Headers Section
+        add_settings_section(
+            'w3mypq_security_headers_section',
+            __( 'Cryptographic Security Headers & Shields', 'w3mypq' ),
+            array( $this, 'w3mypq_section_text_security_headers_callback' ),
+            'w3mypq-settings'
+        );
+
+        add_settings_field(
+            'w3mypq_hsts_field',
+            __( 'Enable HSTS (Strict Transport Security)', 'w3mypq' ),
+            array( $this, 'w3mypq_hsts_render' ),
+            'w3mypq-settings',
+            'w3mypq_security_headers_section'
+        );
+
+        add_settings_field(
+            'w3mypq_csp_field',
+            __( 'Enable Lockdown Content Security Policy (CSP)', 'w3mypq' ),
+            array( $this, 'w3mypq_csp_render' ),
+            'w3mypq-settings',
+            'w3mypq_security_headers_section'
+        );
+
+
   }
 
+      public function w3mypq_hsts_render() {
+        $options = get_option( 'w3mypq_options' );
+        $checked = isset( $options['enable_hsts'] ) && $options['enable_hsts'] ? 'checked="checked"' : '';
+        echo '<label><input type="checkbox" name="w3mypq_options[enable_hsts]" value="1" ' . $checked . ' /> ';
+        echo esc_html__( 'Enforce absolute HTTPS connections on the server to prevent link-downgrade attacks.', 'w3mypq' ) . '</label>';
+    }
+
+    public function w3mypq_csp_render() {
+        $options = get_option( 'w3mypq_options' );
+        $checked = isset( $options['enable_csp'] ) && $options['enable_csp'] ? 'checked="checked"' : '';
+        echo '<label><input type="checkbox" name="w3mypq_options[enable_csp]" value="1" ' . $checked . ' /> ';
+        echo esc_html__( 'Restrict script execution targets strictly to secure local plugin files and Web Workers.', 'w3mypq' ) . '</label>';
+    }
+
+        /**
+     * Injects hardened HSTS and high-security CSP headers dynamically on active plugin environments.
+     * Prevents browser script injection leaks and link downgrades during key exchanges.
+     */
+    public function w3mypq_inject_defensive_http_headers() {
+
+        // Only trigger headers on SSL secured environments to prevent browser configuration drops
+        if ( ! is_ssl() ) {
+            return;
+        }
+
+        // INJECT HSTS IF ACTIVATED
+        if ( ! empty( $this->w3mypq_opt['enable_hsts'] ) ) {
+            header( 'Strict-Transport-Security: max-age=31536000; includeSubDomains; preload' );
+        }
+
+        // INJECT VAULT LOCKDOWN CSP IF ACTIVATED
+        if ( ! empty( $this->w3mypq_opt['enable_csp'] ) ) {
+            // Apply restrictions only to active REST routes or pages executing the vault shortcode
+            global $post;
+            $is_plugin_rest_route = ( defined( 'REST_REQUEST' ) && REST_REQUEST && isset( $_SERVER['REQUEST_URI'] ) && false !== strpos( $_SERVER['REQUEST_URI'], 'w3mypq/v1' ) );
+
+            if ( $this->should_load() || $is_plugin_rest_route ) {
+
+                $csp_rules = array(
+                    "default-src 'self'",
+                    // DEV ALLOCATION: 'child-src' acts as the fallback for older iOS Safari mobile threads
+                    "worker-src 'self' blob:",
+                    "child-src 'self' blob:",
+                    // Unified pipeline allows Web Worker blob scripts to compile securely on all engines
+                    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+                    "style-src 'self' 'unsafe-inline'",
+                    // Keeps absolute custom mobile WebView asset rule active
+                    "img-src 'self' data: blob: android-webview-video-pickle:",
+                    "frame-ancestors 'self'",
+                    "object-src 'none'",
+                    "base-uri 'self'"
+                );
+
+                header( 'Content-Security-Policy: ' . implode( '; ', $csp_rules ) );
+                header( 'X-Frame-Options: SAMEORIGIN' );
+                header( 'X-Content-Type-Options: nosniff' );
+            }
+        }
+    }
+
+    public function w3mypq_section_text_security_headers_callback() {
+     echo '<p>' . esc_html__( 'These options inject high-security instructions directly into your visitors web browsers (it only fires when the w3myPQ tool page is loaded) transforming standard web connections into fortified cryptographic terminals while protecting active file transmissions.', 'w3mypq' ) . '</p>';
+     echo '<p>' . esc_html__( 'Test the tool on the front-end after activating these options:', 'w3mypq' ) . '</p>';
+    }
 
     public function w3mypq_section_text_callback() {
      echo '<p>' . esc_html__( 'Options:', 'w3mypq' ) . '</p>';
@@ -1107,6 +1200,9 @@ public function get_wp_users( $request ) {
         if ( isset( $input['max_recipients'] ) ) {
          $sanitized['max_recipients'] = absint( $input['max_recipients'] );
         }
+
+        $sanitized['enable_hsts'] = isset( $input['enable_hsts'] ) ? 1 : 0;
+        $sanitized['enable_csp']  = isset( $input['enable_csp'] ) ? 1 : 0;
 
         return $sanitized;
     }

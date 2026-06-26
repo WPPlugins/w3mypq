@@ -209,7 +209,7 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, sender
             throw new Error(`w3mypq Cryptographic Error: Expected a 4896-byte array, got length=${dsaPrivKey.length}.`);
         }
 
-        // ? SECURITY FIX: Enforce the explicit domain separation context string
+        // SECURITY FIX: Enforce the explicit domain separation context string
         const signatureCtx = new TextEncoder().encode("w3mypq-file-sig-v1");
 
         // ML-DSA signature generation is synchronous in noble-post-quantum
@@ -258,7 +258,7 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, sender
         offset += BLOCK_SIZE;
     }
 
-    // ? PERFORMANCE & INTEGRITY FIX: Use .subarray to guarantee correct AEAD tracking binding
+    // PERFORMANCE & INTEGRITY FIX: Use .subarray to guarantee correct AEAD tracking binding
     const additionalDataBuffer = finalBuffer.subarray(0, metadataHeaderSize);
 
     const aesKey = await crypto.subtle.importKey("raw", masterKeyBytes, {name: "AES-GCM"}, false, ["encrypt"]);
@@ -361,7 +361,7 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, sen
                 const cleanHex = senderDsaPublicKeyHex.replace(/[^a-f0-9]/gi, '').toLowerCase();
                 const senderPubKey = w3HexToUint8(cleanHex);
 
-                // SECURITY FIX: Enforce the explicit domain separation context string
+                // Enforce the explicit domain separation context string
                 const signatureCtx = new TextEncoder().encode("w3mypq-file-sig-v1");
 
                 // ML-DSA verification runs synchronously in the underlying noble post-quantum engine

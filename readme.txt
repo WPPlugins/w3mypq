@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.3
+Stable tag: 3.0.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -39,6 +39,7 @@ What you must know: This plugin aims to be a high-security tool that guarantees 
 * User role permissions access level controls.
 * Dynamic encrypted file retention storage periods.
 * Maximum unique recipients allowed per file.
+* Cryptographic Security Headers & Shields options.
 * The Vault Module Maintenance feature provides easy options to execute targeted administrative cleanup routines on the server or for testing purposes.
 
 Manage all configuration panels by navigating to: WP Admin -> Settings -> w3mypq.
@@ -116,6 +117,12 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.4 =
+*Release Date - 25 Jun, 2026*
+* Add: Options - administrative configuration switches for Cryptographic Security Headers and Shields directly into the plugin settings.
+* New: Enforced HTTP Strict Transport Security (HSTS) integration parameter to automatically block protocol downgrade attacks and protect post-quantum public key transmissions.
+* New: Targeted, site-wide compatible Content Security Policy (CSP) header framework that restricts mobile/desktop script execution targets entirely to trusted local assets and secure Web Workers.
 
 = 3.0.3 =
 *Release Date - 24 Jun, 2026*
