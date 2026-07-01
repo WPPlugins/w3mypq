@@ -627,7 +627,7 @@ font-size:15px;
 
 /* When active, it slides to the right edge */
 .w3mypq-drawer.active {
-    right: 0;
+  right: 0;
 }
 
 .w3mypq-drawer h4{

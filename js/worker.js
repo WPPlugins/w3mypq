@@ -368,10 +368,10 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, sen
                 isAuthentic = dsaEngine.verify(vSig, vFile, senderPubKey, { context: signatureCtx });
 
                 if (!isAuthentic) {
-                    console.error("IDENTITY NOT VERIFIED! Check if keys match.");
+                   console.error("IDENTITY NOT VERIFIED! Check if keys match.");
                     throw new Error("Signature validation failed: Sender identity verification crashed.");
                 } else {
-                    console.log("IDENTITY VERIFIED SUCCESSFULLY!");
+                   console.log("IDENTITY VERIFIED SUCCESSFULLY!");
                 }
             } else {
                 // Block files declaring signature data if no valid verification key is supplied

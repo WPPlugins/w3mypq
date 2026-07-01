@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.4
+Stable tag: 3.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -117,6 +117,14 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.5 =
+*Release Date - 01 Jul, 2026*
+* Fix: w3mypq.js file about:
+* Fix: Js - Resolved a client-side clock synchronization glitch in w3RenderLiveDailyQuotaCountdown where subsequent multi-recipient file encryptions would unintentionally trigger an execution timeline shift back.
+* Fix: Js - Implemented a global window timestamp reference guard (window.w3QuotaTargetEndTime) to lock the target destination expiration milestone on first load, allowing middle-upload updates to refresh size metrics without disturbing the running clock tracking track.
+* Fix: Js - Restructured the window.w3RefreshQuotaSizeText closure scope loop to pull data values dynamically from live global configuration object memory fields instead of static closure properties, guaranteeing immediate frontend storage text alignment upon chunk completion handlers.
+* Note: These modifications do not affect the template, which is unlikely to change moving forward. The only exception might be the user selection feature—which is currently basic and needs improvement—and this might ultimately require changes to the HTML/CSS files (though I hope not) somehow in the future.
 
 = 3.0.4 =
 *Release Date - 25 Jun, 2026*

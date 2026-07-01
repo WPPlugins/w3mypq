@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Encryption, privacy, post-quantum, ML-KEM - AES-GCM - ML-DSA secure file sharing.
- * Version: 3.0.4
+ * Version: 3.0.5
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -19,11 +19,8 @@ Copyright (C) 2026 - axew3.com
 
 defined( 'ABSPATH' ) or die( 'Forbidden' );
 
-if ( !function_exists( 'add_action' ) ) {
+if ( !function_exists( 'add_action' ) ) die( 'Hi there.' );
 
-  die( 'Hi there.' );
-
-}
 
   if ( ! defined( 'W3MYPQ_PLUGIN_FILE' ) ) {
     define( 'W3MYPQ_PLUGIN_FILE', __FILE__ );
@@ -39,7 +36,7 @@ class W3MYPQ_Handler {
 
     // Properties to replace global defines
     private $plugin_dir;
-    private $version = '3.0';
+    private $version = '3';
     private $w3mypq_opt;
 
     public function __construct() {
@@ -162,6 +159,7 @@ class W3MYPQ_Handler {
                 'max_recipients'      => (int)$max_allowed_recipients,
                 'remaining_quota'     => (int)$remaining_quota_bytes,
                 'quota_reset_seconds' => (int)$time_remaining_seconds,
+                'daily_quota_mb'      => (int)$daily_quota_mb
             ));
         }
     }
@@ -758,6 +756,10 @@ public function handle_encrypted_upload( $request ) {
             $timeout_timestamp = get_option( '_transient_timeout_' . $quota_tracking_transient_key );
             $current_time = time();
             $remaining_ttl = ( $timeout_timestamp && $timeout_timestamp > $current_time ) ? ( $timeout_timestamp - $current_time ) : DAY_IN_SECONDS;
+        #
+        # remaining_quota need to reset on frontend when time elapsed
+        #if (timeSpan) timeSpan.innerHTML = "<br>(Quota clear)";
+         //$remaining_ttl =  70;
 
             // CRITICAL FIX: Increment the transient strictly by the actual processed bytes
             // This prevents the duplicate total_file_size compound math error on chunk loops.
@@ -1471,6 +1473,8 @@ public function get_wp_users( $request ) {
     }
 
 }
+
+# INIT w3myPQ
 
 $w3mypq_handler = new W3MYPQ_Handler();
 
