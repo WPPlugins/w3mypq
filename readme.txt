@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.5
+Stable tag: 3.0.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -100,13 +100,10 @@ ML-KEM and ML-DSA are NIST-standardized post-quantum cryptographic algorithms. M
 
 AES-GCM is the symmetric encryption algorithm used to encrypt and decrypt the bulk file data itself, ensuring high-speed authenticated encryption.
 
-= What is guest mode? =
+= What is guest mode? (no recipients) =
 
-Guest mode allows visitors to perform encryption and decryption locally without creating an account.
+Files are not uploaded to the server when no recipients are added or the user is not logged in.
 
-Files are not uploaded to the server when using guest mode.
-
-Files encrypted in Guest mode (or with no recipients) cannot be signed.
 
 = How is the Noble library used? =
 
@@ -117,6 +114,14 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.6 =
+*Release Date - 31 Jul, 2026*
+* Fix: Updated the w3mypq.js file to allow signing in Guest mode (or when no recipients are added).
+* Add: Based on the Guest mode update, the "-Load Sender ML-DSA Public Key-" option has been added to the decryption screen.
+* Fix: Corrected a mismatched HTML closing tag in `w3mypq_body.html` on `<h2 class="h2EncryptedLoaded">Secure File Loaded</h3>`.
+* Note: The standalone w3myPQ single-file HTML excerpt has been released. The BennyPQ tool and the w3myPQ WordPress plugin now use a cross-compatible file format: https://www.axew3.com/w3/bennypq/
+* Note: Support for uploading encrypted files to the w3myPQ WordPress plugin will be added in version 3.0.7.
 
 = 3.0.5 =
 *Release Date - 01 Jul, 2026*

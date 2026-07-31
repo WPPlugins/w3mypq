@@ -83,7 +83,7 @@ padding:0;
 cursor:pointer;
 }
 
-.mlkem-dsa-loaded{
+.mlkem-dsa-loaded,.mlkem-dsa-loaded-pub{
   color:#4BEA43;
 }
 
@@ -282,7 +282,7 @@ border-radius: 8px;
  text-decoration: none;
 }
 
-input,#w3-search-results {
+input {
   background-color:transparent;
 }
 

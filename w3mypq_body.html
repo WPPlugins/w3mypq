@@ -80,7 +80,7 @@
 
   <div class="cCenter">
 
-  <div class="wrapKeysUploadedInfo">
+ <div class="wrapKeysUploadedInfo">
 
    <div style="" id="w3wrapPrivKeyInfo">
    <details>
@@ -88,7 +88,14 @@
    <div id="privKeyInfoMLKEM"></div>
    </details>
    </div>
-  </div>
+
+    <div class="cCenter"><span class="cText">Load Sender ML-DSA Public Key</span><br>and check the file's authenticity<br>
+    <input class="buttonC" type="file" id="senderMldsaPubLoad" name="senderMldsaPubLoad" accept=".txt, text/plain, image/png, image/jpeg">
+    <br><span class="mlkem-dsa-PUBNOTloaded" id="pub-mlkem-dsa-state">Sender Public ml-dsa sign key not loaded</span>
+    <br><br>
+    </div>
+
+ </div>
 
 <div>
 
@@ -108,9 +115,14 @@
 
 <div class="centerc decrypted">
    <div id="w3EncryptedLoaded">
-     <h2 class="h2EncryptedLoaded">Secure File Loaded</h3>
-     <p>The message is ready to be decrypted.<br>Load your Private key to proceed</p>
-     <input type="file" name="wpw3MLKEMPrivateKeyLoad" id="wpw3MLKEMPrivateKeyLoad" accept=".pem,.txt,.key,.priv" style="background:#0073aa;color:white;border:none; padding:10px 20px;cursor:pointer;border-radius:5px;">
+     <h2 class="h2EncryptedLoaded">Secure File Loaded</h2>
+     <p>The message is ready to be decrypted<br><b>load your Private key to proceed</b></p>
+     <p><input type="file" name="wpw3MLKEMPrivateKeyLoad" id="wpw3MLKEMPrivateKeyLoad" accept=".pem,.txt,.key,.priv" style="background:#0073aa;color:white;border:none; padding:10px 20px;cursor:pointer;border-radius:5px;"></p>
+   <p>or<br><a href="" target="_blank" id="w3downloadFileEncryptedMsg" class="cText" style="font-weight:900;" download="">Download encrypted file</a>
+    <br></p>
+   <!--<p><br>decrypt it using <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BennyPQ</a>
+   </p>-->
+
    </div>
 </div>
 
@@ -136,13 +148,6 @@
 <div class="wrap0-cryptDecryptControls">
 
 <div class="wrapKeysUploadedInfo">
-
-<!-- <div style="display:none" id="w3wrapPrivKeyInfo">
-  <details>
-  <summary id="privKeyState">Private key not loaded</summary>
-  <div id="privKeyInfoMLKEM"></div>
-  </details>
- </div>-->
 
  <div style="" id="w3wrapPubKeyInfo">
   <details>

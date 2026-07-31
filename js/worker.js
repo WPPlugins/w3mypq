@@ -230,16 +230,19 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, sender
     const recipientSectionSize = recipientKeys.length * BLOCK_SIZE;
     const metadataHeaderSize = headerSize + recipientSectionSize;
 
+    // We don't know encryptedData.length yet, but we allocate plenty or calculate it (signedPayload.length + 16 bytes GCM tag)
     const estimatedCiphertextSize = signedPayload.length + 16;
     const totalSize = metadataHeaderSize + 12 + estimatedCiphertextSize;
     const finalBuffer = new Uint8Array(totalSize);
 
+    // Build the unencrypted Header Metadata structure first
     new TextEncoder().encodeInto("W3PQ", finalBuffer.subarray(0, 4));
 
     const headerView = new DataView(finalBuffer.buffer);
     headerView.setUint8(4, recipientKeys.length);
     headerView.setUint8(5, isSigned);
 
+    // Process the ML-KEM loop directly into the final array
     let offset = headerSize;
     for (const pk of recipientKeys) {
         const { cipherText, sharedSecret } = await kemEngine.encapsulate(pk);
@@ -258,8 +261,11 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, sender
         offset += BLOCK_SIZE;
     }
 
-    // PERFORMANCE & INTEGRITY FIX: Use .subarray to guarantee correct AEAD tracking binding
+    // Extract the complete metadata section to use as AEAD "additionalData"
+    // Use .subarray to guarantee correct AEAD tracking binding
     const additionalDataBuffer = finalBuffer.subarray(0, metadataHeaderSize);
+
+    // Perform Authenticated Encryption binding the metadata section
 
     const aesKey = await crypto.subtle.importKey("raw", masterKeyBytes, {name: "AES-GCM"}, false, ["encrypt"]);
     const encryptedData = new Uint8Array(await crypto.subtle.encrypt(
@@ -272,11 +278,12 @@ async function encryptFileForMultipleMLKEM1024(fileBuffer, recipientKeys, sender
         signedPayload
     ));
 
+    // Zero out sensitive master key memory components
     masterKeyBytes.fill(0);
-
+    // Write the final IV and payload into the remaining offset space
     finalBuffer.set(iv, offset);
     finalBuffer.set(encryptedData, offset + 12);
-
+    // Slice to the exact actual size in case padding or tag estimation varied
     const preciseTotalSize = metadataHeaderSize + 12 + encryptedData.length;
     const exactFinalBuffer = finalBuffer.subarray(0, preciseTotalSize);
 
@@ -301,8 +308,9 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, sen
     const recipientCount = view.getUint8(4);
     const isSigned = view.getUint8(5);
 
+    // Extract the complete unencrypted metadata header block
     const metadataHeaderSize = headerSize + (recipientCount * BLOCK_SIZE);
-
+    // Safety boundaries check to avoid malformed inputs crashing memory
     if (metadataHeaderSize + 12 > arrayBuffer.byteLength) {
         throw new Error("Invalid payload: File header bounds mismatch.");
     }
@@ -338,7 +346,7 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, sen
                 {
                     name: "AES-GCM",
                     iv: iv,
-                    additionalData: additionalDataBuffer
+                    additionalData: additionalDataBuffer // Validates entire recipient layout alignment
                 },
                 aesKey,
                 encryptedData
