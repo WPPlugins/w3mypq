@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.0
-Stable tag: 3.0.6
+Stable tag: 3.0.7
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -44,11 +44,9 @@ What you must know: This plugin aims to be a high-security tool that guarantees 
 
 Manage all configuration panels by navigating to: WP Admin -> Settings -> w3mypq.
 
-= Help and Documentation =
+= Online example =
 
 * [Online example](https://www.axew3.com/w3/w3mypq/)
-* [User guide](https://www.w3it.org/mypgp/how-to-use-w3mypq/)
-* [Documentation](https://www.w3it.org/mypgp/)
 
 == Installation ==
 
@@ -104,6 +102,21 @@ AES-GCM is the symmetric encryption algorithm used to encrypt and decrypt the bu
 
 Files are not uploaded to the server when no recipients are added or the user is not logged in.
 
+= What's Cincia Keys Vault (Advanced Private Keys Obfuscation) =
+
+Unlike traditional key managers that simply encrypt Private keys into standard formats, w3myPQ introduces a radical Zero-Knowledge Obfuscation System known as the Cincia Keys Vault.
+
+The Cincia keys code will read the secret phrase, isolate the 2 correct fragments from 97 fakes, revert the changed bytes to their original state, and rebuild your ML-KEM and ML-DSA private keys in secure memory. Once rebuilt, they are automatically loaded into the proper input based on their type (KEM or DSA), so you do not have to load them manually.
+
+Access it on the Get Keys screen.
+
+* [Cincia keys vault](https://www.axew3.com/w3/2026/08/cincia-keys-vault-hide-private-keys/)
+
+= What's BPQ =
+
+BPQ (BennyPQ) is a standalone HTML file featuring a cross-compatible format with the w3myPQ WordPress plugin, designed to perform various confidential tasks and verifications alongside w3myPQ.
+
+* [BPQ](https://www.axew3.com/w3/bennypq/)
 
 = How is the Noble library used? =
 
@@ -114,6 +127,15 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
 == Changelog ==
+
+= 3.0.7 =
+*Release Date - 16 Aug, 2026*
+* Add: The Cincia Keys Vault, Available under the Get key screen, check what it do here: https://www.axew3.com/w3/2026/08/cincia-keys-vault-hide-private-keys/
+* Change: If a signed ML-DSA file is decrypted without providing the public key, the system will mark the file as NOT VERIFIED. However, if the ML-KEM key is valid, the decrypted content will be displayed.
+* Fix: Add 'uPrivateKeyMldsa' into the 'function globalReset()' on w3mypq.js.
+* NOTE: The /js/w3mypq.js, w3mypq.css, w3mypq_body.html and w3mypq-common-display.js files may be cached by your browser. Please ensure that you clear your browser's cache if you encounter console errors or if something is not working properly.
+* NOTE: If you use the custom 'w3mypq_body.html' or 'w3mypq.css' or w3mypq-common-display.js files, you must take into account that updates need to be applied.
+* HELP: To update your layout to fit the new additions follow this topic: https://www.axew3.com/w3/forums/viewtopic.php?t=2185
 
 = 3.0.6 =
 *Release Date - 31 Jul, 2026*

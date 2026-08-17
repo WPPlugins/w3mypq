@@ -58,3 +58,81 @@ document.getElementById("hybrid-decrypted-display-mode").value = 'drawer';
 document.getElementById("hybrid-decrypted-display-mode").setAttribute("style", "display:none;");
 document.getElementById("hybridDecryptResults").setAttribute("style", "display:none;");
 document.getElementById("myFileToBeCryptedMLKEM").value=null;
+
+/* ------ The CinciaKeys Overlay Screen
+          Cincia Keys Vault (C) axew3.com */
+// Wait for DOM content to be fully loaded
+document.addEventListener("DOMContentLoaded", () => {
+    const btnOpen = document.getElementById('btnOpenCinciaKeys');
+    const btnClose = document.getElementById('btnCloseCinciaKeys');
+    const overlay = document.getElementById('cinciaKeysOverlay');
+    overlay.style.display = 'none';
+
+    // Open the CinciaKeys Overlay Screen
+    if (btnOpen && overlay) {
+        btnOpen.addEventListener('click', (e) => {
+            e.preventDefault(); // Prevent any default form action layout triggers
+            overlay.style.display = 'flex';
+            // Trigger the initial Split view rendering layout
+            if (typeof initOverlayNavigation === "function") {
+                initOverlayNavigation();
+            }
+        });
+    }
+
+    // Close the CinciaKeys Overlay Screen
+    if (btnClose && overlay) {
+        btnClose.addEventListener('click', () => {
+            overlay.style.display = 'none';
+        });
+    }
+
+        // Close the overlay when clicking OUTSIDE the tool container
+    if (overlay) {
+        overlay.addEventListener('click', (e) => {
+                   if (e.target === overlay || e.target === overlay.firstElementChild) {
+                overlay.style.display = 'none';
+            }
+        });
+    }
+});
+
+// The CinciaKeys Overlay Screen END
+
+// --- #cinciaKeys OVERLAY TABS NAVIGATION ---
+function initOverlayNavigation() {
+    const tabSplit = document.getElementById('overlay-btn-split');
+    const tabRebuild = document.getElementById('overlay-btn-rebuild');
+    const workspace = document.getElementById('overlay-dynamic-content');
+
+    // Default configuration upon launch: show Split tab
+    tabSplit.style.backgroundColor = "#0ea5e9";
+    tabSplit.style.color = "#ffffff";
+    tabRebuild.style.backgroundColor = "transparent";
+    tabRebuild.style.color = "#94a3b8";
+    workspace.innerHTML = w3mypqEngine.overlaySplitViewHTML(); //overlaySplitViewHTML;
+    w3mypqEngine.bindOverlaySplitLogic();
+
+    // Listener when clicking the Split navigation tab
+    tabSplit.addEventListener('click', () => {
+        tabSplit.style.backgroundColor = "#0ea5e9";
+        tabSplit.style.color = "#ffffff";
+        tabRebuild.style.backgroundColor = "transparent";
+        tabRebuild.style.color = "#94a3b8";
+        workspace.style.backgroundColor = "#1e293b";
+        workspace.innerHTML = w3mypqEngine.overlaySplitViewHTML(); //workspace.innerHTML = overlaySplitViewHTML;
+        w3mypqEngine.bindOverlaySplitLogic(); //bindOverlaySplitLogic(); // Re-bind split click actions
+    });
+
+    // Listener when clicking the Rebuild navigation tab
+    tabRebuild.addEventListener('click', () => {
+
+        tabRebuild.style.backgroundColor = "#0ea5e9";
+        tabRebuild.style.color = "#ffffff";
+        workspace.style.backgroundColor = "#27364E";
+        tabSplit.style.backgroundColor = "transparent";
+        tabSplit.style.color = "#94a3b8";
+        workspace.innerHTML = w3mypqEngine.overlayRebuildViewHTML();
+        w3mypqEngine.bindOverlayRebuildLogic();
+    });
+}

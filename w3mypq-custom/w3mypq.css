@@ -282,7 +282,7 @@ border-radius: 8px;
  text-decoration: none;
 }
 
-input {
+input,#w3-search-results {
   background-color:transparent;
 }
 
@@ -377,8 +377,24 @@ display:none;
   overflow-y:scroll;
 }
 
-.w3mypq-email-tag{
 
+#overlay-dynamic-content > h2{
+ font-size: 2.0rem;
+ padding:10px;
+ margin:0px;
+ color:#FFFFFF;
+ font-family: monospace;
+}
+
+#overlay-dynamic-content > *{
+ font-size: 1.6rem;
+ padding:10px;
+ margin:0px;
+}
+
+#process-split-btn,#process-rebuild-btn{
+	 font-size: 2.0rem;
+	 margin-bottom:15px;
 }
 
 summary {
@@ -627,7 +643,7 @@ font-size:15px;
 
 /* When active, it slides to the right edge */
 .w3mypq-drawer.active {
-  right: 0;
+    right: 0;
 }
 
 .w3mypq-drawer h4{

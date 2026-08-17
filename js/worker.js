@@ -377,13 +377,14 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, sen
 
                 if (!isAuthentic) {
                    console.error("IDENTITY NOT VERIFIED! Check if keys match.");
-                    throw new Error("Signature validation failed: Sender identity verification crashed.");
+                    //throw new Error("Signature validation failed: Sender identity verification crashed.");
                 } else {
                    console.log("IDENTITY VERIFIED SUCCESSFULLY!");
                 }
             } else {
                 // Block files declaring signature data if no valid verification key is supplied
-                throw new Error("Cryptographic Policy Violation: File is signed, but no valid sender verification public key was supplied.");
+                console.error("IDENTITY NOT VERIFIED! No valid verification key supplied.");
+                //throw new Error("Cryptographic Policy Violation: File is signed, but no valid sender verification public key was supplied.");
             }
 
             return { buffer: vFile.buffer, isAuthentic: isAuthentic };

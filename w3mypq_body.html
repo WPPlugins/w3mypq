@@ -33,7 +33,37 @@
     </div>
   </div>
 </dialog>
-<!--<button onclick="document.getElementById('myDialog').showModal()">Open Dialog</button>-->
+
+<!-- CinciaKeys START -->
+<button id="btnOpenCinciaKeys" class="buttonC" style="margin-top: 10px;">Cincia keys vault</button>
+<!-- CinciaKeys Overlay Screen Container - Full screen lock -->
+<div id="cinciaKeysOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(15, 23, 42, 0.98); z-index: 999999; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; padding: 0;">
+
+    <!-- SCROLLABLE WRAPPER PIECE - Adjusted to be 75% wide -->
+    <div style="width: 75%; max-width: 900px; min-width: 320px; height: 100%; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 40px;">
+
+        <!-- Top Layer Header Area for the Close Button -->
+        <div style="width: 100%; display: flex; justify-content: flex-end; padding: 10px 20px; background-color: #0f172a; border-bottom: 1px solid #1e293b;">
+            <button id="btnCloseCinciaKeys" style="padding-right:40px; background: transparent; border: none; color: #94a3b8; font-size: 2.2rem; cursor: pointer; transition: color 0.2s; line-height: 1;" onmouseover="this.style.color='#f8fafc'" onmouseout="this.style.color='#94a3b8'">&times;</button>
+        </div>
+
+        <!-- App Main Container - Responsive width matching the wrapper -->
+        <div style="width: 100%; background-color: #1e293b; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; border-left: 1px solid #334155; border-right: 1px solid #334155; border-bottom: 1px solid #334155; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); flex-shrink: 0;">
+
+            <!-- Tabs Header Navigation -->
+            <div style="display: flex; background-color: #0f172a; width: 100%; border-bottom: 1px solid #334155;">
+                <button id="overlay-btn-split" style="flex: 1; padding: 18px 0; font-size: 1.8rem; font-weight: 600; background-color: #0ea5e9; color: #ffffff; border: none; cursor: pointer; text-align: center;">Split</button>
+                <button id="overlay-btn-rebuild" style="flex: 1; padding: 18px 0; font-size: 1.8rem; font-weight: 600; background-color: transparent; color: #94a3b8; border: none; cursor: pointer; text-align: center;">Rebuild</button>
+            </div>
+
+            <!-- Dynamic Workspace Content Area -->
+            <div id="overlay-dynamic-content" style="padding: 30px 20px; display: flex; flex-direction: column; gap: 20px;">
+                <!-- Content gets programmatically injected here -->
+            </div>
+        </div>
+
+    </div>
+</div><!-- CinciaKeys END -->
 
 <div id="save-mlkem-status"></div>
 </div>
@@ -69,7 +99,7 @@
 
 <!-- END GENERATE KEYS HTML -->
 
-<div class="cCenter" id="w3loadKeys"><span class="cText">Load ml-kem key(s)</span><br><input class="buttonC" type="file" id="myPubPrivKeyTXT" name="myPubPrivKeyTXT" accept=".txt, text/plain, image/png, image/jpeg"></div>
+<div class="cCenter" id="w3loadKeys"><span class="cText">Load ML-KEM key(s)</span><br><input class="buttonC" type="file" id="myPubPrivKeyTXT" name="myPubPrivKeyTXT" accept=".txt, text/plain, image/png, image/jpeg"></div>
 
 
 <!-- START DECRYPT HTML ML-KEM -->
@@ -89,9 +119,9 @@
    </details>
    </div>
 
-    <div class="cCenter"><span class="cText">Load Sender ML-DSA Public Key</span><br>and check the file's authenticity<br>
+    <div class="cCenter"><span class="cText">Load sender ML-DSA Public Key</span><br>and check the file's authenticity<br>
     <input class="buttonC" type="file" id="senderMldsaPubLoad" name="senderMldsaPubLoad" accept=".txt, text/plain, image/png, image/jpeg">
-    <br><span class="mlkem-dsa-PUBNOTloaded" id="pub-mlkem-dsa-state">Sender Public ml-dsa sign key not loaded</span>
+    <br><span class="mlkem-dsa-PUBNOTloaded" id="pub-mlkem-dsa-state">Sender Public ML-DSA sign key not loaded</span>
     <br><br>
     </div>
 
@@ -155,9 +185,9 @@
   <div id="pubKeyInfoMLKEM"></div>
   </details>
 
-  <div class="cCenter"><span class="cText">Load ml-dsa Private key</span><br>and sign the encrypted file<br>
+  <div class="cCenter"><span class="cText">Load ML-DSA Private key</span><br>and sign the encrypted file<br>
     <input class="buttonC" type="file" id="senderMldsaPrivLoad" name="senderMldsaPrivLoad" accept=".txt, text/plain, image/png, image/jpeg">
-    <br><span class="mlkem-dsa-NOTloaded" id="priv-mlkem-dsa-state">Private ml-dsa sign key not loaded</span>
+    <br><span class="mlkem-dsa-NOTloaded" id="priv-mlkem-dsa-state">Private ML-DSA sign key not loaded</span>
     <br><br>
   </div>
 
