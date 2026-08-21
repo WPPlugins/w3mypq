@@ -3,8 +3,8 @@ Contributors: axewww
 Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
-Tested up to: 7.0
-Stable tag: 3.0.7
+Tested up to: 7.1
+Stable tag: 3.0.8
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -126,7 +126,22 @@ The plugin includes a compiled version of the Noble post-quantum cryptography li
 
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
+= Where do I report security bugs found in this plugin? =
+
+[axew3.com](https://www.axew3.com)
+
+or
+
+You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
+
 == Changelog ==
+
+= 3.0.8 =
+*Release Date - 18 Aug, 2026*
+* Fix: var w3mypqPrivKey moved from the global scope into the anonymous function.
+* Fix: an error on function globalReset();
+* Fix: Cincia keys vault: Custom Base-36 Obfuscation Matrix: Upgraded the split engine to process fragments using an extended 36-character alphabet (0-9 and a-x). This expands the character space and structural entropy of the obfuscated layers. Algorithmic Uniformity: Ensured that both real and fake segments share the exact same Base-36 distribution, preventing static analysis from identifying the genuine private key fragments inside the 97-row matrix.
+* NOTE: Old obfuscated Private keys will not work (rebuilt) with this definitive Cincia keys vault version.
 
 = 3.0.7 =
 *Release Date - 16 Aug, 2026*
