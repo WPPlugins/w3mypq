@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.0.8
+ * Version: 3.0.9
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -929,7 +929,6 @@ public function get_wp_users( $request ) {
         $uidsAry = array_slice( $uidsAry, 0, $max_allowed_recipients );
     }
 
-    // Use absint instead of intval to validate positive database identifiers
     $uids    = array_map( 'absint', $uidsAry );
     $results = array();
 

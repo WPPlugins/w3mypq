@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.0.8
+Stable tag: 3.0.9
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -135,6 +135,22 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.0.9 =
+*Release Date - 25 Aug, 2026*
+* Fix: CinciaKeys Vault has been upgraded to a new (really) definitive version. While it maintains backward compatibility with 3.0.8, users should deobfuscate old keys and obfuscate them again using the new, secure 3.0.9 CinciaKeys engine.
+* About: https://www.axew3.com/w3/2026/08/evolution-of-the-nest-hardening-post-quantum-keys-with-cinciakeys-v3-0/
+* Fix: Correctly cleaned up the Decrypt panel when a new encryption occurs.
+* Add: Added automatic naming for ML-KEM and ML-DSA private keys when they are created or rebuilt.
+* Fix: Minor bug fixes throughout the application (excluding 'custom files').
+
+= 3.0.8 =
+*Release Date - 22 Aug, 2026*
+* Fix: hybridDecryptResults div panel correctly removed when a new encryption occur.
+* Fix: Cincia keys vault: Custom Base-36 Obfuscation Matrix: Upgraded the split engine to process fragments using an extended 36-character alphabet (0-9 and a-x). This expands the character space and structural entropy of the obfuscated layers. Algorithmic Uniformity: Ensured that both real and fake segments share the exact same Base-36 distribution, preventing static analysis from identifying the genuine private key fragments inside the 97-row matrix.
+* NOTE: Old obfuscated Private keys will work (rebuilt) OK with this definitive Cincia keys vault version.
+* NOTE: Users should perform a fresh **Split operation** on their original post-quantum private keys using the upgraded v3.0.9 interface.
+
 
 = 3.0.8 =
 *Release Date - 18 Aug, 2026*
