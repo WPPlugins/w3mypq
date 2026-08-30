@@ -2,6 +2,23 @@
 w3mypq - Transparent Verification and Custom Optimized Build Recipe
 ================================================================================
 
+UPDATED to Noble PQC 0.7.1
+
+To build use:
+
+// entry.js
+export { ml_kem1024 } from '@noble/post-quantum/ml-kem.js';
+export { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
+export { randomBytes } from '@noble/post-quantum/utils.js';
+
+// Then
+
+node node_modules/esbuild/bin/esbuild entry.js --bundle --minify --format=iife --global-name=noblePQC --target=es2020 --outfile=noble-mlkem-mldsa-0.7.1.js
+
+--------------------------------------
+------------------- NOTE -------------------
+--------------------------------------
+
 Our production cryptographic asset file (/noble/noble-mlkem-mldsa-0.6.1.js) was 
 compiled straight from the raw source files matching FIPS 203/204 parameters.
 

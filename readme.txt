@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.0.9
+Stable tag: 3.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -136,6 +136,14 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 3.1.0 =
+*Release Date - 30 Aug, 2026*
+* Update: Upgraded the Noble post-quantum cryptographic library to the latest stable version 0.7.1.
+* Compatibility: Old existing ciphered files remain (obviously) fully backward compatible with this update.
+* Technical details: https://www.axew3.com/w3/forums/viewtopic.php?t=2189
+* Remove: Removed the call to the public function `remove_html_and_js_comments($content)`. This function was previously executed to prevent WordPress `wpautop()` from automatically injecting `<p>` tags into the embedded default `w3mypq_body.html` file. This issue is now bypassed by properly wrapping all HTML tags and comments inside container `<div>` elements, into the `w3mypq_body.html`.
+* Note: The `w3mypq-custom/w3mypq_body.html` file explicitly maintains all old original comments, return carriages, spaces, and formatting intact.
+
 = 3.0.9 =
 *Release Date - 25 Aug, 2026*
 * Fix: CinciaKeys Vault has been upgraded to a new (really) definitive version. While it maintains backward compatibility with 3.0.8, users should deobfuscate old keys and obfuscate them again using the new, secure 3.0.9 CinciaKeys engine.
@@ -150,14 +158,6 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fix: Cincia keys vault: Custom Base-36 Obfuscation Matrix: Upgraded the split engine to process fragments using an extended 36-character alphabet (0-9 and a-x). This expands the character space and structural entropy of the obfuscated layers. Algorithmic Uniformity: Ensured that both real and fake segments share the exact same Base-36 distribution, preventing static analysis from identifying the genuine private key fragments inside the 97-row matrix.
 * NOTE: Old obfuscated Private keys will work (rebuilt) OK with this definitive Cincia keys vault version.
 * NOTE: Users should perform a fresh **Split operation** on their original post-quantum private keys using the upgraded v3.0.9 interface.
-
-
-= 3.0.8 =
-*Release Date - 18 Aug, 2026*
-* Fix: var w3mypqPrivKey moved from the global scope into the anonymous function.
-* Fix: an error on function globalReset();
-* Fix: Cincia keys vault: Custom Base-36 Obfuscation Matrix: Upgraded the split engine to process fragments using an extended 36-character alphabet (0-9 and a-x). This expands the character space and structural entropy of the obfuscated layers. Algorithmic Uniformity: Ensured that both real and fake segments share the exact same Base-36 distribution, preventing static analysis from identifying the genuine private key fragments inside the 97-row matrix.
-* NOTE: Old obfuscated Private keys will not work (rebuilt) with this definitive Cincia keys vault version.
 
 = 3.0.7 =
 *Release Date - 16 Aug, 2026*

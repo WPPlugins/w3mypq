@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.0.9
+ * Version: 3.1.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -79,9 +79,11 @@ class W3MYPQ_Handler {
             // Enqueue the Noble PQC Compiled library
             wp_enqueue_script(
                 'noble-pq-final',
-                W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.6.1.js',
+                //W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.6.1.js',
+                W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.7.1.js',
                 array(),
-                '0.6.1',
+                //'0.6.1',
+                '0.7.1',
                 true
             );
 
@@ -283,15 +285,15 @@ public function w3mypq_getBody_short() {
     if ( file_exists( $custom_plugin_dir ) ) {
         ob_start();
         include $custom_plugin_dir;
-        #return ob_get_clean();
-        return $this->remove_html_and_js_comments(ob_get_clean());
+        return ob_get_clean();
+        //return $this->remove_html_and_js_comments(ob_get_clean());
     }
 
     if ( file_exists( $default_file ) ) {
         ob_start();
         include $default_file;
-        #return ob_get_clean();
-        return $this->remove_html_and_js_comments(ob_get_clean());
+        return ob_get_clean();
+        //return $this->remove_html_and_js_comments(ob_get_clean());
     }
 
     return '<h2>' . esc_html__( 'The file w3mypq_body.html was not found in the w3mypq plugin folder.', 'w3mypq' ) . '</h2>';
