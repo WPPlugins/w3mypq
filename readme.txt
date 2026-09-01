@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.0
+Stable tag: 3.1.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -135,6 +135,15 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.1.2 =
+* Fix: Dependency issue (3.1.0 bug) where the PHP code would fail to load the new 0.7.1 Noble library and mistakenly load the old 0.6.1 version.
+* Add: Added full, recursive local folder and subfolder support for post-quantum encryption.
+* Add: Implemented an isolated background Web Worker compression engine using pure Vanilla JavaScript with zero external dependencies or libraries.
+* Performance: Optimized directory binary compilation using Zero-Copy Transferable Objects to guarantee smooth UI execution with zero main-thread lag.
+* Security: Direct, seamless in-memory integration streaming packed folder archives directly into the ML-KEM-1024 encapsulation handler.
+* NOTE: A new input element `<input class="buttonC" type="file" id="myFolderToBeCryptedMLKEM" name="myFolderToBeCryptedMLKEM" webkitdirectory>` has been added to the standard `w3mypq_body.html` file. If you are using a customized layout file, you must add this element manually to enable folder encryption features.
+* Minor fixes.
 
 = 3.1.0 =
 *Release Date - 30 Aug, 2026*

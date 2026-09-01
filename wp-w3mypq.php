@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.1.0
+ * Version: 3.1.2
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -151,8 +151,10 @@ class W3MYPQ_Handler {
                 'current_user_email'  => $current_user->user_email,
                 'public_key_mlkem'    => $public_key_mlkem,
                 'public_key_mldsa'    => $public_key_mldsa,
-                'library_url'         => W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.6.1.js',
+              //'library_url'         => W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.6.1.js',
+                'library_url'         => W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.7.1.js',
                 'worker_url'          => W3MYPQ_PLUGIN_URL . 'js/worker.js',
+                'zip_worker_url'      => W3MYPQ_PLUGIN_URL . 'js/w3zip-worker.js',
                 'max_upload_size'     => (int)$limit,
                 'max_upload_human'    => $limit_human,
                 'sender_pub_mldsa'    => $sender_pub_mldsa,

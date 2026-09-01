@@ -354,7 +354,8 @@ border-radius:10px;
 display:none;
 }
 
-.h2EncryptedLoaded{
+.ciphertext-value, .ciphertextSizeExp{
+	font-size:1.2rem;
 }
 
 #w3-search-results{

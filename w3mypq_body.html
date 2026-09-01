@@ -154,8 +154,12 @@ START ENCRYPT HTML ML-KEM
 </div>
 </div>
 <div class="wrap1-cryptDecryptControls">
-<div class="cCenter"><span class="cText">Encrypt file(s)</span><br>
+<div class="cCenter">
+<span class="cText">Encrypt file(s)</span><br>
 <input class="buttonC" type="file" id="myFileToBeCryptedMLKEM" name="myFileToBeCryptedMLKEM" multiple>
+<br>
+<span class="cText">Encrypt folder(s)</span><br>
+<input class="buttonC" type="file" id="myFolderToBeCryptedMLKEM" name="myFolderToBeCryptedMLKEM" webkitdirectory>
 <div>
 <div id="w3BarLoaderEncFiles" style="display:none">
 </div>
@@ -182,8 +186,9 @@ START ENCRYPT HTML ML-KEM
 <div class="loader" id="loader" style="display:none"></div>
 </div>
 <br>
-<br>
-<b>Encrypted data size: </b><span class="ciphertext-value"></span>
+<div style="text-align:center">
+<span class="ciphertextSizeExp"><b>Encrypted data size:</b></span> <span class="ciphertext-value"></span>
+</div>
 <br>
 <a href="" target="_blank" id="w3downloadEncryptedMsg" class="cText" style="font-weight:900;display:none;" download="w3mypq_encryptedMsg.txt">Download encrypted file</a>
 <br>
