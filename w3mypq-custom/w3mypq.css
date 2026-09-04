@@ -515,6 +515,7 @@ font-size:15px;
     /*position: relative;*/
     height: 20px;
     width: 140px;
+    margin:20px 0px;
     background-image:
     linear-gradient(#FFF 20px, transparent 0),
     linear-gradient(#FFF 20px, transparent 0),

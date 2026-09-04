@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.2
+Stable tag: 3.1.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -44,6 +44,10 @@ What you must know: This plugin aims to be a high-security tool that guarantees 
 
 Manage all configuration panels by navigating to: WP Admin -> Settings -> w3mypq.
 
+= How to for users =
+
+* [How to, Tips and FAQ](https://www.axew3.com/w3/wordpress-w3mypq-how-to-and-faq/)
+
 = Online example =
 
 * [Online example](https://www.axew3.com/w3/w3mypq/)
@@ -73,6 +77,8 @@ To preserve customizations during updates:
 = Client-Side Limitations & Server Capacity =
 
 The size of the files that can be encrypted depends entirely on the processor power and RAM of the device running the browser. Remember, all file encryption and decryption happen directly client-side within the browser. Furthermore, while you can easily encrypt files to create a 500MB or even 1GB payload, you must also account for connection speeds and the server's capacity to handle uploading or downloading such large amounts of data.
+
+For pure, client-side, zero-dependency browser execution, the maximum realistic limit is around 1 GB to 1.5 GB (2026).
 
 = What does this plugin do? =
 
@@ -110,7 +116,7 @@ The Cincia keys code will read the secret phrase, isolate the 2 correct fragment
 
 Access it on the Get Keys screen.
 
-* [Cincia keys vault](https://www.axew3.com/w3/2026/08/cincia-keys-vault-hide-private-keys/)
+* [Cincia keys vault](https://www.axew3.com/w3/2026/08/evolution-of-the-nest-hardening-post-quantum-keys-with-cinciakeys-v3-0/)
 
 = What's BPQ =
 
@@ -136,7 +142,18 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 3.1.3 =
+*Release Date - 02 Sep, 2026*
+* Fix: Implemented a 1 GB pre-flight size safety check across all encryption vectors (Folders, Files) to protect browser resources.
+* Optimization: Refactored `w3zipFolder()` to loop directly over native browser file pointers, completely eliminating the need for `Array.from()` memory allocations.
+* Optimization: Integrated an instant `break` statement inside the file counter loop to prevent thread freezes when users accidentally select massive multi-gigabyte folders.
+* Performance: Standardized the warning threshold to 1 GB across both single-file and directory streams, optimizing execution safety for desktop and mobile sandboxes alike.
+* Info: A complete how to and FAQ page will be available soon at: https://www.axew3.com/w3/wordpress-w3mypq-how-to-and-faq/
+* Add: activate preloader when the folder encryption start. The template improvements are coming soon.
+* Fix: minor fixes for the default file w3mypq_body.html.
+
 = 3.1.2 =
+*Release Date - 01 Sep, 2026*
 * Fix: Dependency issue (3.1.0 bug) where the PHP code would fail to load the new 0.7.1 Noble library and mistakenly load the old 0.6.1 version.
 * Add: Added full, recursive local folder and subfolder support for post-quantum encryption.
 * Add: Implemented an isolated background Web Worker compression engine using pure Vanilla JavaScript with zero external dependencies or libraries.
