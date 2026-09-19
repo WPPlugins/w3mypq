@@ -39,21 +39,6 @@ async function genkeys() {
 }
 
 
-  async function deriveKey(password, salt) {
-        const passwordKey = await crypto.subtle.importKey(
-            "raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
-        );
-        password='';
-        return await crypto.subtle.deriveKey(
-            { name: "PBKDF2", salt: salt, iterations: 700000, hash: "SHA-512" },
-            passwordKey,
-            { name: "AES-GCM", length: 256 },
-            false,
-            ["encrypt", "decrypt"]
-        );
-   }
-
-
 async function packFiles(files) {
     let totalSize = 12;
     const archiveTimestamp = BigInt(Date.now());

@@ -7,6 +7,16 @@
  /* color:#000000; */
 }
 
+/* Fix the wpautop() WP function adding <p> tags on DOM problem */
+#wrapw3mypq p {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+#wrapw3mypq p:empty {
+    display: none !important;
+}
+
 .wrapw3mypq {
 flex-shrink: 0;
 max-width: 100%;
@@ -369,13 +379,12 @@ display:none;
   /*background:#191919;*/
 }
 
-#w3-selected-emails{
-  font-size:14px;
-  background:#191919;
-  max-width:90%;
-  max-height:200px;
-  overflow-x:scroll;
-  overflow-y:scroll;
+#w3-selected-emails {
+    font-size: 14px;
+    background: #191919;
+    max-width: 90%;
+    max-height: 200px;
+    overflow: auto;
 }
 
 
@@ -487,15 +496,14 @@ font-size:15px;
   /*color:#000;*/
   text-align:center;
 }
+
 #privKeyInfoMLKEM, #pubKeyInfoMLKEM{
-  margin:0 !important;
-  /*background-color:#000;*/
-  /*color:#FFF;*/
-  font-weight:100 !important;
-  padding:10px;
-  overflow-wrap:break-word;
-  white-space:wrap;
-  word-break:break-all;
+    margin: 0 !important;
+    font-weight: 100 !important;
+    padding: 10px;
+    overflow-wrap: break-word;
+    white-space: pre-wrap; /* FIXED: Correct standard wrapping rule */
+    word-break: break-all;
 }
 
 #w3downloadEncryptedMsg,.decryptedFile{
@@ -727,6 +735,7 @@ body .w3mypq-trigger.ready {
 .w3pulse {
     display: inline-block;
     animation: w3mypqPulseEffect 2s infinite ease-in-out;
+    will-change: transform, opacity;
 }
 
 

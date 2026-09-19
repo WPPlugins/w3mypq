@@ -110,12 +110,17 @@
 <div class="centerc decrypted" id="w3_wrap_link-decrypt-form"></div>
 <div class="centerc decrypted">
 <div id="w3EncryptedLoaded">
-<h2 class="h2EncryptedLoaded">Secure File Loaded</h2>
-<p>The message is ready to be decrypted<br><b>load your Private key to proceed</b></p>
+<h2 class="h2EncryptedLoaded">Encrypted File Loaded</h2>
+<p>The message is ready to be decrypted<br><b>load your ML-KEM Private key to proceed</b></p>
 <p><input type="file" name="wpw3MLKEMPrivateKeyLoad" id="wpw3MLKEMPrivateKeyLoad" accept=".pem,.txt,.key,.priv" style="background:#0073aa;color:white;border:none; padding:10px 20px;cursor:pointer;border-radius:5px;"></p>
-<p>or<br><a href="" target="_blank" id="w3downloadFileEncryptedMsg" class="cText" style="font-weight:900;" download="">Download encrypted file</a><br></p>
-<!--<p><br>decrypt it using <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BennyPQ</a>
- </p>-->
+
+<div id="loaderReadyEncrypted" style="display:none;">
+<div class="loader" id="loader" style=""></div>
+</div>
+
+
+<p>or <a href="" target="_blank" id="w3downloadFileEncryptedMsg" style="font-weight:900;" download="">Download encrypted file</a><br></p>
+<!--<div>decrypt it using the standalone <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BPQ</a></div>-->
 </div>
 </div>
 <div class="cCenter" id="hybridDecryptResults" style="display:none;">

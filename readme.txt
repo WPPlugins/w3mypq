@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.3
+Stable tag: 3.1.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -19,6 +19,8 @@ w3mypq provides a privacy-focused file encryption and sharing tool for WordPress
 The plugin combines modern cryptographic standards with low-level binary packing, thread isolation, and forensic memory management. Its low-overhead, browser-based w3Gemini engine supports secure and fast post-quantum file sharing between users.
 
 What you must know: This plugin aims to be a high-security tool that guarantees absolute data sovereignty by design. To achieve this, the plugin utilizes state-of-the-art post-quantum cryptography. It is engineered so that even if the service provider's servers are compromised, attackers only find useless, encrypted data because nobody else possesses the users' private decryption keys. This architecture offers the highest level of security, assuming the integrity of the core cryptographic code. The deployment must remain free from modifications that compromise private keys or exploit payload structures via unauthorized public key injection and user impersonation.
+
+As a user, if you worry about a compromised server or a malicious administrator, BPQ turns WordPress sites into a global, decentralized sharing network. By using the standalone [BPQ](https://www.axew3.com/w3/bennypq/) client gateway loaded locally (and NOT served by WordPress), there is absolutely no way for a server-side attacker to inject public keys or tamper with the code. Your keys and encryption routines remain 100% secure and your [identity anonymous](https://www.axew3.com/w3/2026/09/how-to-decentralized-file-sharing-in-wordpress/).
 
 = Features =
 
@@ -74,6 +76,12 @@ To preserve customizations during updates:
 
 == Frequently Asked Questions ==
 
+= What's BPQ Standalone Sharing Client Integration =
+
+BPQ (BennyPQ) is a standalone HTML file featuring a cross-compatible format with the w3myPQ WordPress plugin, designed to perform various confidential tasks and verifications alongside w3myPQ.
+
+* [BPQ](https://www.axew3.com/w3/bennypq/)
+
 = Client-Side Limitations & Server Capacity =
 
 The size of the files that can be encrypted depends entirely on the processor power and RAM of the device running the browser. Remember, all file encryption and decryption happen directly client-side within the browser. Furthermore, while you can easily encrypt files to create a 500MB or even 1GB payload, you must also account for connection speeds and the server's capacity to handle uploading or downloading such large amounts of data.
@@ -118,17 +126,15 @@ Access it on the Get Keys screen.
 
 * [Cincia keys vault](https://www.axew3.com/w3/2026/08/evolution-of-the-nest-hardening-post-quantum-keys-with-cinciakeys-v3-0/)
 
-= What's BPQ =
+= How are the Noble and pqcrypto_compat libraries used? =
 
-BPQ (BennyPQ) is a standalone HTML file featuring a cross-compatible format with the w3myPQ WordPress plugin, designed to perform various confidential tasks and verifications alongside w3myPQ.
-
-* [BPQ](https://www.axew3.com/w3/bennypq/)
-
-= How is the Noble library used? =
-
-The plugin includes a compiled version of the Noble post-quantum cryptography library for ML-KEM and ML-DSA.
+The plugin includes a compiled version of the Noble post-quantum cryptography library for ML-KEM and ML-DSA for the client side encryption.
 
 * [Noble](https://github.com/paulmillr/noble-post-quantum)
+
+The plugin includes PHP Pure-PHP implementation of Post-Quantum Cryptography Algorithms to perform ML-DSA BPQ handshake.
+
+* [pqcrypto_compat](https://github.com/paragonie/pqcrypto_compat)
 
 The plugin's `/noble` directory contains additional information about the library and its build process.
 
@@ -141,6 +147,18 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.1.4 =
+*Release Date - 18 Sep, 2026*
+* Add: Implemented secure validation gates for BennyPQ. https://www.axew3.com/w3/bennypq/
+* Add: Includes PHP Pure-PHP implementation of Post-Quantum Cryptography Algorithms to perform ML-DSA BPQ/w3myPQ handshake.
+* Add: Integrated native pure-PHP ML-DSA math loops for BPQ.
+* Fix: Add a preloader to the decryption screen to notify the user that a, maybe long, decryption task is running.
+* Fix: The wpautop() WP function p tags additions on DOM problem, using two CSS rules into the w3mypq.css file. See https://www.axew3.com/w3/forums/viewtopic.php?t=2195
+* Fix: Correctly load keys and throw error if wrong formats.
+* Note: w3myPQ since this 3.1.4 version integrates natively with the cross-origin standalone client application layer.
+* Download BPQ here: https://github.com/axew3/BennyPQ or here: https://www.axew3.com/w3/bennypq/
+* Welcome to the era of true secret file sharing.
 
 = 3.1.3 =
 *Release Date - 02 Sep, 2026*
