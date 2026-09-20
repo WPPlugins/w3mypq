@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.4
+Stable tag: 3.1.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -147,6 +147,15 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.1.5 =
+* Release Date - 20 Sep, 2026*
+* Fix: Patched email link generation failures under Plain Permalinks and fixed all others.
+* Upgrade: Added Custom GET Variables "Obscurity section" (see Admin panel)
+* Security: Allow admins to mask vault sharing links.
+* Note: The /js/w3myPQ.js file has been updated. Be sure to load the updated version and not the one cached by your browser.
+* Note: The BPQ standalone HTML client for w3myPQ includes this notice on the "How To" page: The WordPress permalink structure must not be set to "Plain" for BPQ file sharing to work.
+* Fix: Minor CSS fixes
 
 = 3.1.4 =
 *Release Date - 18 Sep, 2026*

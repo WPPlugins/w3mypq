@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.1.4
+ * Version: 3.1.5
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -102,7 +102,7 @@ class W3MYPQ_Handler {
             // Get w3myPQ options
             $w3mypq_options = get_option( 'w3mypq_options' );
 
-            if ( isset($_GET['w3download']) && isset($_GET['key']) ) {
+            if ( isset($_GET[$this->w3mypq_opt['var_download_name']]) && isset($_GET[$this->w3mypq_opt['var_key_name']]) ) {
                 if ( isset($_GET['sid']) ) {
                     $sender_pub_mldsa = get_user_meta( intval($_GET['sid']), 'w3mypq_public_mldsa', true );
                     $sender_pub_mldsa = empty($sender_pub_mldsa) ? 0 : $sender_pub_mldsa;
@@ -141,6 +141,14 @@ class W3MYPQ_Handler {
                 }
             }
 
+           $var_download = isset($w3mypq_options['var_download_name']) && !empty($w3mypq_options['var_download_name'])
+           ? $w3mypq_options['var_download_name']
+           : 'w3download';
+
+           $var_key = isset($w3mypq_options['var_key_name']) && !empty($w3mypq_options['var_key_name'])
+           ? $w3mypq_options['var_key_name']
+           : 'key';
+
             // Package and localize the config object onto the core script.
             wp_localize_script( 'w3mypq-core', 'w3mypqConfig', array(
                 'root'                => esc_url_raw( rest_url('w3mypq/v1/') ),
@@ -162,7 +170,9 @@ class W3MYPQ_Handler {
                 'max_recipients'      => (int)$max_allowed_recipients,
                 'remaining_quota'     => (int)$remaining_quota_bytes,
                 'quota_reset_seconds' => (int)$time_remaining_seconds,
-                'daily_quota_mb'      => (int)$daily_quota_mb
+                'daily_quota_mb'      => (int)$daily_quota_mb,
+                'var_download_name'   => esc_js($var_download),
+                'var_key_name'        => esc_js($var_key)
             ));
         }
     }
@@ -327,7 +337,7 @@ register_rest_route( 'w3mypq/v1', '/store-file', array(
     'methods'             => 'POST',
     'callback'            => array( $this, 'handle_encrypted_upload' ),
     'args'                => array(
-        'w3_mypgpPermalink' => array(
+        'w3_mypqPermalink' => array(
             'type'              => 'string',
             'sanitize_callback' => 'esc_url_raw',
             'required'          => false,
@@ -419,7 +429,7 @@ register_rest_route('w3mypq/v1', '/get-sender-key', array(
     'methods'             => 'POST',
     'callback'            => array($this, 'w3mypq_rest_get_sender_key'),
     'permission_callback' => '__return_true',
-    // ?? WordPress reads this array and handles the security/checks automatically
+    // WordPress reads this array and handles the security/checks automatically
     'args'                => array(
         'sender' => array(
             'required'          => true,
@@ -429,7 +439,7 @@ register_rest_route('w3mypq/v1', '/get-sender-key', array(
 ));
 
 
-  // Endpoint for BPQ (BennyPQ) 
+  // Endpoint for BPQ (BennyPQ)
   // NOTE: '__return_true' is used intentionally
   // Cryptographic (ML-DSA sign) challenge validation instead of WordPress login states.
 register_rest_route('w3mypq/v1', '/share-payload', array(
@@ -512,8 +522,8 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
     $total_chunks = intval($metadata['total_chunks']);
     $sender_login = sanitize_text_field($metadata['sender']);
 
-    $user = (is_email($sender_login)) 
-        ? get_user_by('email', sanitize_email($sender_login)) 
+    $user = (is_email($sender_login))
+        ? get_user_by('email', sanitize_email($sender_login))
         : get_user_by('login', sanitize_user($sender_login));
 
     if ($user) {
@@ -525,10 +535,10 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         ), 401);
     }
 
-    $allowed_roles = isset($this->w3mypq_opt['allowed_roles']) && is_array($this->w3mypq_opt['allowed_roles']) 
-        ? $this->w3mypq_opt['allowed_roles'] 
+    $allowed_roles = isset($this->w3mypq_opt['allowed_roles']) && is_array($this->w3mypq_opt['allowed_roles'])
+        ? $this->w3mypq_opt['allowed_roles']
         : array('administrator');
-        
+
     $is_allowed = false;
     foreach ($user_roles as $role) {
         if (in_array($role, $allowed_roles, true)) {
@@ -536,7 +546,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
             break;
         }
     }
-    
+
     if (!$is_allowed) {
         return new WP_REST_Response(array(
             'status'  => 'error',
@@ -545,15 +555,15 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
     }
 
     // --- DAILY UPLOAD QUOTA RESTRICTION CHECK ---
-    $daily_quota = isset($this->w3mypq_opt['daily_quota']) 
-        ? absint($this->w3mypq_opt['daily_quota']) * 1024 * 1024 
+    $daily_quota = isset($this->w3mypq_opt['daily_quota'])
+        ? absint($this->w3mypq_opt['daily_quota']) * 1024 * 1024
         : 0;
-        
+
     if ($daily_quota > 0) {
         $incoming_size = intval($file_params['ciphered_payload']['size']);
         $transient_key = 'w3mypq_quota_user_' . $user->ID;
         $current_quota = intval(get_transient($transient_key));
-        
+
         if (($current_quota + $incoming_size) > $daily_quota) {
             return new WP_REST_Response(array(
                 'status'  => 'error',
@@ -577,7 +587,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
 
         $transient_chal_key = 'w3_bpq_chal_' . md5($sender_login);
         $stored_challenge_text = get_transient($transient_chal_key);
-        
+
         if (!$stored_challenge_text || $stored_challenge_text !== $handshake_text) {
             return new WP_REST_Response(array(
                 'status'  => 'error',
@@ -589,7 +599,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         if (empty($sender_mldsa_pubkey)) {
             return new WP_REST_Response(array(
                 'status'  => 'error',
-                'message' => 'Missing public ML-DSA key.'
+                'message' => 'Missing public ML-DSA key on the user\'s profile.'
             ), 403);
         }
 
@@ -630,7 +640,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
 
     $uploaded_chunk = $file_params['ciphered_payload'];
     $chunk_target_destination = $temp_assembly_dir . 'part_' . $chunk_index . '.tmp';
-    
+
     if (!move_uploaded_file($uploaded_chunk['tmp_name'], $chunk_target_destination)) {
          return new WP_Error('write_failure', 'Chunk tracking storage drop.', array('status' => 500));
     }
@@ -697,23 +707,24 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         $retention_hours = isset($this->w3mypq_opt['file_retention']) ? absint($this->w3mypq_opt['file_retention']) : 48;
         set_transient('w3mypq_token_' . $file_base_name, $token, $retention_hours * HOUR_IN_SECONDS);
 
-        $permalink = isset($metadata['w3_mypgpPermalink']) ? esc_url_raw($metadata['w3_mypgpPermalink']) : home_url();
+        $permalink = isset($metadata['w3_mypqPermalink']) ? esc_url_raw($metadata['w3_mypqPermalink']) : home_url();
+
         if (!empty($this->w3mypq_opt["vault_url"])) {
             $downloadLink = $this->w3mypq_opt["vault_url"];
             $sanitized_url = esc_url_raw($this->w3mypq_opt["vault_url"]);
             $downloadLink = wp_specialchars_decode($sanitized_url);
-            
+
             if (strpos($downloadLink, '?') !== false) {
-                $raw_link = $downloadLink . "&w3download=$final_scrambled_filename&key=$token&sid=" . $user->ID;
+                $raw_link = $downloadLink . "&".$this->w3mypq_opt['var_download_name']."=$final_scrambled_filename&".$this->w3mypq_opt['var_key_name']."=$token&sid=" . $user->ID;
             } else {
                 if (substr($downloadLink, -1) !== '/') {
                     $downloadLink = $downloadLink . '/';
                 }
-                $raw_link = $downloadLink . "?w3download=$final_scrambled_filename&key=$token&sid=" . $user->ID;
+                $raw_link = $downloadLink . "?".$this->w3mypq_opt['var_download_name']."=$final_scrambled_filename&".$this->w3mypq_opt['var_key_name']."=$token&sid=" . $user->ID;
             }
             $download_link = wp_nonce_url($raw_link, 'w3_download_action');
         } else {
-            $raw_link = $permalink . "?w3download=$final_scrambled_filename&key=$token&sid=" . $user->ID;
+            $raw_link = $permalink . "?w3download=$final_scrambled_filename&".$this->w3mypq_opt['var_key_name']."=$token&sid=" . $user->ID;
             $download_link = wp_nonce_url($raw_link, 'w3_download_action');
         }
 
@@ -732,7 +743,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
     }
 
     return new WP_REST_Response(array(
-        'status'  => 'chunk_saved', 
+        'status'  => 'chunk_saved',
         'message' => "Segment block index position {$chunk_index} captured safely."
     ), 200);
 }
@@ -742,8 +753,8 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
 // ------------ END ABOUT BPQ GATEWAY
 
 public function get_encrypted_content( $request ) {
-    $filename = sanitize_file_name( $request->get_param( 'file' ) );
-    $token    = sanitize_text_field( $request->get_param( 'key' ) );
+    $filename = sanitize_file_name( $request['file'] );
+    $token    = sanitize_text_field( $request['key'] );
 
     $file_base_name = pathinfo( $filename, PATHINFO_FILENAME );
 
@@ -899,7 +910,7 @@ public function w3mypq_display_profile_key_field( $user ) {
                 <span class="description">
                     <?php esc_html_e("This is your ML-KEM public key, used for secure communication (to encrypt data).", "w3mypq"); ?>
                     <br>
-                    <?php esc_html_e("You may replace it with your own ML-KEM-1024 public key generated elsewhere.", "w3mypq"); ?>
+                    <?php esc_html_e("You may replace it with your own ML-KEM-1024 public key generated with BPQ.", "w3mypq"); ?>
                 </span>
             </td>
         </tr>
@@ -908,7 +919,7 @@ public function w3mypq_display_profile_key_field( $user ) {
             <th><label for="w3mypq_public_mldsa">
                 <?php esc_html_e("Public ML-DSA", "w3mypq"); ?>
                 <br>
-                <?php esc_html_e("(Sign) Key", "w3mypq"); ?>
+                <?php esc_html_e("(Sign check) Key", "w3mypq"); ?>
                 </label></th>
             <td>
                 <textarea name="w3mypq_public_mldsa" id="w3mypq_public_mldsa" rows="5" cols="30" class="regular-text" style="font-family:monospace;"><?php echo esc_textarea( get_user_meta( $user->ID, 'w3mypq_public_mldsa', true ) ); ?></textarea>
@@ -916,7 +927,7 @@ public function w3mypq_display_profile_key_field( $user ) {
                 <span class="description">
                   <?php esc_html_e("This is your ML-DSA public key, used by recipients to verify the digital signature and ensure the authenticity and integrity of the file.", "w3mypq"); ?>
                     <br>
-                    <?php esc_html_e("You may replace it with your own ML-DSA-87 public key generated elsewhere.", "w3mypq"); ?>
+                    <?php esc_html_e("You may replace it with your own ML-DSA-87 public key generated with BPQ.", "w3mypq"); ?>
                 </span>
             </td>
         </tr>
@@ -1030,7 +1041,7 @@ public function handle_encrypted_upload( $request ) {
     }
 
     $raw_file  = $files['w3_encrypted_payload'];
-    $permalink = isset( $params['w3_mypgpPermalink'] ) ? esc_url_raw( $params['w3_mypgpPermalink'] ) : home_url();
+    $permalink = isset( $params['w3_mypqPermalink'] ) ? esc_url_raw( $params['w3_mypqPermalink'] ) : home_url();
     $uid       = absint( get_current_user_id() );
 
     // Extract Chunk Metadata Parameters Safely
@@ -1196,8 +1207,15 @@ public function handle_encrypted_upload( $request ) {
             // Replaced update_option with dynamic transient key (36 characters total length)
             set_transient( 'w3mypq_token_' . $file_base_name, $token, $expiration_seconds );
 
-            $permalink = isset($metadata['w3_mypgpPermalink']) ? esc_url_raw($metadata['w3_mypgpPermalink']) : home_url();
-            $raw_link      = $permalink . "?w3download=$filename&key=$token&sid=$uid";
+           if (strpos($permalink, '?') !== false) {
+                $raw_link = $permalink . "&".$this->w3mypq_opt['var_download_name']."=$filename&".$this->w3mypq_opt['var_key_name']."=$token&sid=" .$uid;
+            } else {
+                if (substr($permalink, -1) !== '/') {
+                    $permalink = $permalink . '/';
+                }
+                $raw_link = $permalink . "?".$this->w3mypq_opt['var_download_name']."=$filename&".$this->w3mypq_opt['var_key_name']."=$token&sid=" .$uid;
+            }
+
             $download_link = wp_nonce_url( $raw_link, 'w3_download_action' );
 
             return rest_ensure_response( array(
@@ -1367,14 +1385,38 @@ public function get_wp_users( $request ) {
            'w3mypq_main_section'
         );
 
-    // Add the new Vault Page URL Field
-       add_settings_field(
+       // Add the new Vault Page URL Field
+        add_settings_field(
           'w3mypq_vault_url_field',
-          __( 'w3myPQ Tool Page URL', 'w3mypq' ),
+          __( 'Page URL For BPQ', 'w3mypq' ),
          array( $this, 'w3mypq_vault_url_render' ),
-        'w3mypq-settings',
-        'w3mypq_main_section'
-       );
+         'w3mypq-settings',
+         'w3mypq_main_section'
+        );
+
+       // Custom GET Variables Obscurity Section
+        add_settings_section(
+            'w3mypq_custom_vars_section',
+            __( 'Custom GET Variables (Obscurity Settings)', 'w3mypq' ),
+            array( $this, 'w3mypq_section_text_custom_vars_callback' ),
+            'w3mypq-settings'
+        );
+
+        add_settings_field(
+            'w3mypq_var_download_field',
+            __( 'Custom File Parameter Name', 'w3mypq' ),
+            array( $this, 'w3mypq_var_download_render' ),
+            'w3mypq-settings',
+            'w3mypq_custom_vars_section'
+        );
+
+        add_settings_field(
+            'w3mypq_var_key_field',
+            __( 'Custom Security Token Parameter Name', 'w3mypq' ),
+            array( $this, 'w3mypq_var_key_render' ),
+            'w3mypq-settings',
+            'w3mypq_custom_vars_section'
+        );
 
      # About HSTS (HTTP Strict Transport Security) and a CSP (Content Security Policy)
 
@@ -1405,16 +1447,42 @@ public function get_wp_users( $request ) {
 
   }
 
-      public function w3mypq_hsts_render() {
-        $options = get_option( 'w3mypq_options' );
-        $checked = isset( $options['enable_hsts'] ) && $options['enable_hsts'] ? 'checked="checked"' : '';
+
+    public function w3mypq_section_text_custom_vars_callback() {
+        echo '<p>' . __( 'Prevents network sniffers from analyzing traffic by using standard, predictable variable names.<br>Disguise cryptographic sharing links to bypass high-level network analysis tools.', 'w3mypq' ) . '</p>';
+        echo '<p>' . __( 'Note: Ensure your custom variable names do not conflict with WordPress Reserved Terms.<br>Using reserved terms can cause critical query or routing issues. See Reserved Terms: <a href="https://codex.wordpress.org/Reserved_Terms" target="_blank">WordPress Reserved Terms</a><br> Allowed: <b>a-z, 0-9, underscores _ and hyphens -</b>', 'w3mypq' ) . '</p>';
+        echo '<p>' . __( '<b>Note: Changing these settings will invalidate all previously emailed links using the old values.</b>', 'w3mypq' ) . '</p>';
+
+    }
+
+    public function w3mypq_var_download_render() {
+        $val = isset( $this->w3mypq_opt['var_download_name'] ) && ! empty( $this->w3mypq_opt['var_download_name'] )
+            ? sanitize_text_field( $this->w3mypq_opt['var_download_name'] )
+            : 'w3download';
+
+        echo '<input type="text" name="w3mypq_options[var_download_name]" value="' . esc_attr( $val ) . '" class="regular-text" />';
+        echo '<p class="description">' . __( 'Replaces the default visible ?w3download= parameter string in sharing links.', 'w3mypq' ) . '</p>';
+    }
+
+    public function w3mypq_var_key_render() {
+        $val = isset( $this->w3mypq_opt['var_key_name'] ) && ! empty( $this->w3mypq_opt['var_key_name'] )
+            ? sanitize_text_field( $this->w3mypq_opt['var_key_name'] )
+            : 'key';
+
+        echo '<input type="text" name="w3mypq_options[var_key_name]" value="' . esc_attr( $val ) . '" class="regular-text" />';
+        echo '<p class="description">' . __( 'Replaces the default visible &key= parameter string in sharing links.', 'w3mypq' ) . '</p>';
+    }
+
+
+
+    public function w3mypq_hsts_render() {
+        $checked = isset( $this->w3mypq_opt['enable_hsts'] ) && $this->w3mypq_opt['enable_hsts'] ? 'checked="checked"' : '';
         echo '<label><input type="checkbox" name="w3mypq_options[enable_hsts]" value="1" ' . $checked . ' /> ';
         echo esc_html__( 'Enforce absolute HTTPS connections on the server to prevent link-downgrade attacks.', 'w3mypq' ) . '</label>';
     }
 
     public function w3mypq_csp_render() {
-        $options = get_option( 'w3mypq_options' );
-        $checked = isset( $options['enable_csp'] ) && $options['enable_csp'] ? 'checked="checked"' : '';
+        $checked = isset( $this->w3mypq_opt['enable_csp'] ) && $this->w3mypq_opt['enable_csp'] ? 'checked="checked"' : '';
         echo '<label><input type="checkbox" name="w3mypq_options[enable_csp]" value="1" ' . $checked . ' /> ';
         echo esc_html__( 'Restrict script execution targets strictly to secure local plugin files and Web Workers.', 'w3mypq' ) . '</label>';
     }
@@ -1527,15 +1595,15 @@ public function get_wp_users( $request ) {
 
         // Sanitize Allowed Roles (must map to valid registered roles)
         $sanitized['allowed_roles'] = array();
-      if ( isset( $input['allowed_roles'] ) && is_array( $input['allowed_roles'] ) ) {
+       if ( isset( $input['allowed_roles'] ) && is_array( $input['allowed_roles'] ) ) {
         $valid_roles = wp_roles()->get_names();
         foreach ( $input['allowed_roles'] as $role ) {
             // Allow 'guest', if it set, to pass through the security filter array successfully
             if ( 'guest' === $role || array_key_exists( $role, $valid_roles ) ) {
-                $sanitized['allowed_roles'][] = sanitize_key( $role );
+              $sanitized['allowed_roles'][] = sanitize_key( $role );
             }
         }
-      }
+       }
 
         if ( isset( $input['file_retention'] ) ) {
          $sanitized['file_retention'] = absint( $input['file_retention'] );
@@ -1552,6 +1620,29 @@ public function get_wp_users( $request ) {
         if ( isset( $input['vault_url'] ) ) {
          $sanitized['vault_url'] = esc_url_raw( trim( $input['vault_url'] ) );
         }
+
+        // --- SANITIZE CUSTOM FILE PARAMETER NAME ---
+        if (isset($input['var_download_name'])) {
+            $clean_download = trim($input['var_download_name']);
+            // Verify it contains strictly alphanumeric characters, underscores, or hyphens
+            if (preg_match('/^[a-zA-Z0-9_-]+$/', $clean_download)) {
+                $sanitized['var_download_name'] = sanitize_key($clean_download);
+            } else {
+                $sanitized['var_download_name'] = 'w3download';
+            }
+        }
+
+        // --- SANITIZE CUSTOM SECURITY TOKEN PARAMETER NAME ---
+        if (isset($input['var_key_name'])) {
+            $clean_key = trim($input['var_key_name']);
+            // Verify it contains strictly alphanumeric characters, underscores, or hyphens
+            if (preg_match('/^[a-zA-Z0-9_-]+$/', $clean_key)) {
+                $sanitized['var_key_name'] = sanitize_key($clean_key);
+            } else {
+                $sanitized['var_key_name'] = 'key';
+            }
+        }
+
 
         return $sanitized;
     }
@@ -1709,10 +1800,11 @@ public function get_wp_users( $request ) {
       // Fall back to home_url() if the option has not been configured yet
       $val = isset( $options['vault_url'] ) ? esc_url( $options['vault_url'] ) : home_url( '/' );
 
-      echo '<input type="url" name="w3mypq_options[vault_url]" value="' . esc_attr( $val ) . '" class="regular-text code" placeholder="https://example.com/my_page" /> ';
-      echo '<p class="description">' . esc_html__( 'Specify the exact, absolute URL of the page where you deployed the [w3mypq_short] shortcode.', 'w3mypq' ) . '</p>';
-      echo '<p class="description">' . esc_html__( 'This URL will be used to structure all email download links. For example: https://mysite.com/?p=123 or https://mysite.com/sample-page/', 'w3mypq' ) . '</p>';
-      echo '<p class="description">' . esc_html__( 'Note: Setting this value is mandatory if you are using the BennyPQ standalone HTML tool, and it is highly recommended to always keep it configured.', 'w3mypq' ) . '</p>';
+      echo '<input type="url" name="w3mypq_options[vault_url]" value="' . esc_attr( $val ) . '" class="regular-text code" placeholder="https://example.com/my_page/" /> ';
+      echo '<p class="description">' . __( 'Note: Setting this value is mandatory if you and your users are utilizing the <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BPQ standalone as HTML client</a> to share ghost files.', 'w3mypq' ) . '</p>';
+      echo '<p class="description">' . __( 'Specify the exact, absolute URL of the page where you deployed the <b>[w3mypq_short]</b> shortcode.', 'w3mypq' ) . '</p>';
+      echo '<p class="description">' . __( 'This URL will be used to structure all email download links. Ex: https://mysite.com/sample-page/', 'w3mypq' ) . '</p>';
+      echo '<p class="description">' . __( 'Note: Permalinks <b>must not be set to "Plain" for BPQ file sharing to work.</b>', 'w3mypq' ) . '</p>';
 
     }
 
@@ -1873,7 +1965,7 @@ spl_autoload_register(function ($class) {
  // May not required
 /*
 add_action('init', function() {
-    // Sniff if the incoming request is targeting your custom post-quantum API namespace
+    // Sniff if the incoming request is targeting our custom post-quantum API namespace
     if (isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/wp-json/w3mypq/v1/') !== false) {
 
         // Allow scripts loaded from the filesystem (which send a 'null' or unassigned origin)

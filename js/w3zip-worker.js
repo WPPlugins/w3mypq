@@ -32,11 +32,11 @@ self.onmessage = async (event) => {
       // Build the final binary archive mapping 
       const finalZipBlob = assembleZip(zipEntries);
 
-      // Return the completed binary blob to the UI thread matching your format
+      // Return the completed binary blob to the UI thread matching format
       self.postMessage({ type: 'DONE_ZIP', blob: finalZipBlob });
 
     } catch (err) {
-      // Send error state matching your main thread signature
+      // Send error state matching main thread signature
       self.postMessage({ type: 'ERROR', msg: err.message });
     }
   }
