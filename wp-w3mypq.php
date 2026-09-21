@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.1.5
+ * Version: 3.1.6
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -102,12 +102,15 @@ class W3MYPQ_Handler {
             // Get w3myPQ options
             $w3mypq_options = get_option( 'w3mypq_options' );
 
-            if ( isset($_GET[$this->w3mypq_opt['var_download_name']]) && isset($_GET[$this->w3mypq_opt['var_key_name']]) ) {
+        if ( !empty( $this->w3mypq_opt['var_download_name']) && !empty( $this->w3mypq_opt['var_key_name']) )
+        {
+            if ( !empty($_GET[$this->w3mypq_opt['var_download_name']]) && !empty($_GET[$this->w3mypq_opt['var_key_name']]) ) {
                 if ( isset($_GET['sid']) ) {
                     $sender_pub_mldsa = get_user_meta( intval($_GET['sid']), 'w3mypq_public_mldsa', true );
                     $sender_pub_mldsa = empty($sender_pub_mldsa) ? 0 : $sender_pub_mldsa;
                 }
             }
+         }
 
            // Calculate dynamic remaining daily bytes allocation
             $daily_quota_mb = isset( $w3mypq_options['daily_quota'] ) ? absint( $w3mypq_options['daily_quota'] ) : 100;
@@ -1388,7 +1391,7 @@ public function get_wp_users( $request ) {
        // Add the new Vault Page URL Field
         add_settings_field(
           'w3mypq_vault_url_field',
-          __( 'Page URL For BPQ', 'w3mypq' ),
+          __( 'Page URL for BPQ', 'w3mypq' ),
          array( $this, 'w3mypq_vault_url_render' ),
          'w3mypq-settings',
          'w3mypq_main_section'
@@ -1510,8 +1513,18 @@ public function get_wp_users( $request ) {
             $is_plugin_rest_route = ( defined( 'REST_REQUEST' ) && REST_REQUEST && isset( $_SERVER['REQUEST_URI'] ) && false !== strpos( $_SERVER['REQUEST_URI'], 'w3mypq/v1' ) );
 
             if ( $this->should_load() || $is_plugin_rest_route ) {
+            	
+            // Stripping external emoji CDN vectors
+             remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+             remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+             remove_action( 'wp_print_styles', 'print_emoji_styles' );
+             remove_action( 'admin_print_styles', 'print_emoji_styles' );
+             remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
+             remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
+             remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
+              add_filter( 'emoji_svg_url', '__return_false' );
 
-                $csp_rules = array(
+            $csp_rules = array(
                     "default-src 'self'",
                     // DEV ALLOCATION: 'child-src' acts as the fallback for older iOS Safari mobile threads
                     "worker-src 'self' blob:",
@@ -1521,6 +1534,7 @@ public function get_wp_users( $request ) {
                     "style-src 'self' 'unsafe-inline'",
                     // Keeps absolute custom mobile WebView asset rule active
                     "img-src 'self' data: blob: android-webview-video-pickle:",
+                    "media-src 'self' data:",
                     "frame-ancestors 'self'",
                     "object-src 'none'",
                     "base-uri 'self'"
@@ -1613,8 +1627,8 @@ public function get_wp_users( $request ) {
          $sanitized['max_recipients'] = absint( $input['max_recipients'] );
         }
 
-        $sanitized['enable_hsts'] = isset( $input['enable_hsts'] ) ? 1 : 0;
-        $sanitized['enable_csp']  = isset( $input['enable_csp'] ) ? 1 : 0;
+        $sanitized['enable_hsts'] = (isset( $input['enable_hsts'] ) && $input['enable_hsts'] > 0) ? 1 : 0;
+        $sanitized['enable_csp']  = (isset( $input['enable_csp'] ) && $input['enable_csp'] > 0) ? 1 : 0;
 
         // Sanitize the Vault Page URL
         if ( isset( $input['vault_url'] ) ) {

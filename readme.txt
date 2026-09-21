@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.5
+Stable tag: 3.1.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,7 +20,7 @@ The plugin combines modern cryptographic standards with low-level binary packing
 
 What you must know: This plugin aims to be a high-security tool that guarantees absolute data sovereignty by design. To achieve this, the plugin utilizes state-of-the-art post-quantum cryptography. It is engineered so that even if the service provider's servers are compromised, attackers only find useless, encrypted data because nobody else possesses the users' private decryption keys. This architecture offers the highest level of security, assuming the integrity of the core cryptographic code. The deployment must remain free from modifications that compromise private keys or exploit payload structures via unauthorized public key injection and user impersonation.
 
-As a user, if you worry about a compromised server or a malicious administrator, BPQ turns WordPress sites into a global, decentralized sharing network. By using the standalone [BPQ](https://www.axew3.com/w3/bennypq/) client gateway loaded locally (and NOT served by WordPress), there is absolutely no way for a server-side attacker to inject public keys or tamper with the code. Your keys and encryption routines remain 100% secure and your [identity anonymous](https://www.axew3.com/w3/2026/09/how-to-decentralized-file-sharing-in-wordpress/).
+As a user, if you worry about a compromised server or a malicious administrator, BPQ turns WordPress sites into a global, decentralized sharing network. By using the standalone [BPQ](https://www.axew3.com/w3/bennypq/) client gateway loaded locally (and NOT served by WordPress), there is absolutely no way for a server-side attacker to inject public keys or tamper with the code. Your keys and encryption routines remain 100% secure. [Decentralized file sharing in WordPress](https://www.axew3.com/w3/2026/09/how-to-decentralized-file-sharing-in-wordpress/).
 
 = Features =
 
@@ -147,6 +147,15 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.1.6 =
+* Release Date - 20 Sep, 2026*
+* Fix: Undefined array key "var_download_name" in wp-w3mypq.php on line 105
+* Fix: Patched media-src CSP array properties to permit local base64 video previews.
+* Fix: Hardened plugin activation rules to stop options auto-triggering on fresh installs.
+* Security option: Bundled zero-trust emoji CDN stripping into the CSP lockdown toggle, when Lockdown Content Security Policy (CSP) option is active.
+* Security option: Eliminated s.w.org background network requests to block domain injections, when Lockdown Content Security Policy (CSP) option is active.
+* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can. Thank you!
 
 = 3.1.5 =
 * Release Date - 20 Sep, 2026*
