@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.2.4
+Stable tag: 3.1.8
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -42,7 +42,6 @@ As a user, if you worry about a compromised server or a malicious administrator,
 * Dynamic encrypted file retention storage periods.
 * Maximum unique recipients allowed per file.
 * Cryptographic Security Headers & Shields options.
-* Ghost Rider, a powerful and experimental PQ Server WordPress Shield.
 * The Vault Module Maintenance feature provides easy options to execute targeted administrative cleanup routines on the server or for testing purposes.
 
 Manage all configuration panels by navigating to: WP Admin -> Settings -> w3mypq.
@@ -147,44 +146,6 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
-= 3.2.4 =
-* Release Date: 04 October 2026
-* Upgrade: Added dedicated option `Protect Admin Profiles` to toggle `Ghost Rider Server Shield` protection whenever an Administrator executes profile updates.
-* Fix: Prevented `Ghost Rider Server Shield` action triggers from locking out standard, non-administrative user profile saves.
-* Note about PQ shield: Should we add the Proactive Bootstrap File Integrity Scanner to check for hidden .user.ini malware drops next?
-
-= 3.2.3 =
-* Release Date - 02 Oct, 2026 *
-* Fix: Corrected `$daily_quota_mb` in wp-w3mypq.php to properly calculate the user's Daily Storage Available value, which previously defaulted to 100MB on latest 3.2.1.
-
-
-= 3.2.1 =
-* Release Date - 01 Oct, 2026 *
-* Fix: The `wp-w3mypq.php` PHP codebase has been thoroughly cleaned up and optimized.
-* Fix: Corrected a missing `</div>` tag in `w3mypq_body.html` and stripped out all `<br>` tags.
-* Fix: The `w3mypq.css` default file has been definitively resolved and finalized.
-* Fix: Option `w3mypq_server_shield` deletion upon plugin uninstall.
-* Note: The core template structure and default JavaScript codebase are now highly stable. The template is unlikely to change for a long (but very long) time. Remember to clear your browser cache.
-* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can!
-
-= 3.2.0 =
-* Release Date - 30 Sep, 2026 *
-* Fix: Resolved an issue where the w3myPQ Shield would trigger even if deactivated.
-* Note: You will likely need to disable the w3mypq plugin to resolve this issue and then execute the update.
-* Fix: Resolved a code error on line 2527 inside the `wp-w3mypq.php` file regarding the dropzone text assignment: `document.getElementById('dropzone_text').innerText = file.name + " (" + file.size + " bytes)";`
-* Fix: Optimized the `w3mypq_handle_incoming_rest_payload()` (for the BPQ ghost file sharing) function in `wp-w3mypq.php` to ensure it correctly purges temporary payload files and folder from the `wp-content/uploads/w3mypq_staging/` folder using the native WP_Filesystem() and also in case of errors.
-* Fix: w3mypq.css and w3mypg_body.html remove some <br> tags. <br> tags will be removed all over on next 3.2.1 version.
-* Info: The wp-w3mypq.php PHP code will be optimized and all fixed on 3.2.1. Anyway it is fully working now.
-
-= 3.1.9 =
-* Release Date - 30 Sep, 2026 *
-* Note: This release, as promised, is all about the template layout.
-* Note: This new simplified and fixed template layout is not backward-compatible with previous versions. You must ensure that you load all new files and completely clear your browser cache.
-* Fix: All and any inline CSS styles injected by JavaScript (w3mypq.js and w3mypq-common-display.js) into the w3mypq_body.html file have been removed and refactored into dedicated classes. All classes have been added to the w3mypq.css file.
-* Fix: The w3mypq.css file has also been cleaned up and (quite) optimized, making it easier for anyone to customize the w3myQP tool as more like.
-* Change: The default w3myPQ theme now closely matches the native WordPress dashboard/front-end style. All layout colors can now be changed and overridden directly via the CSS file.
-* General: improvements made across all documentation hints, terminology, and instructional phrasing.
-
 = 3.1.8 =
 * Release Date - 28 Sep, 2026*
 * Fixed: Removed (the infamous) inline styles injected by JavaScript on pubKeyState and privKeyState elements when keys are loaded. The script now dynamically applies classes (.pubKeyStateLoaded, .privKeyStateLoaded, .pubKeyStateNOTLoaded, .privKeyStateNOTLoaded), which have been added to the w3mypq.css file.
@@ -207,6 +168,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fix: Hardened plugin activation rules to stop options auto-triggering on fresh installs.
 * Security option: Bundled zero-trust emoji CDN stripping into the CSP lockdown toggle, when Lockdown Content Security Policy (CSP) option is active.
 * Security option: Eliminated s.w.org background network requests to block domain injections, when Lockdown Content Security Policy (CSP) option is active.
+* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can. Thank you!
 
 = 3.1.5 =
 * Release Date - 20 Sep, 2026*

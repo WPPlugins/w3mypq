@@ -11,7 +11,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) or die('forbidden');
      $wpdb->query("DELETE FROM $u WHERE meta_key = 'w3mypq_public_mlkem'");
      $wpdb->query("DELETE FROM $u WHERE meta_key = 'w3mypq_public_mldsa'");
      $wpdb->query("DELETE FROM $o WHERE option_name REGEXP 'w3mypq_token_msg' OR option_name REGEXP '_transient_w3mypq_' OR option_name REGEXP '_transient_timeout_w3mypq_'" );
-     $wpdb->query("DELETE FROM $o WHERE option_name = 'w3mypq_server_shield'" );
+
 
   // Erase the custom plugin folders from the uploads directory
 

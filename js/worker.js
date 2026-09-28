@@ -434,9 +434,9 @@ self.addEventListener('message', async function(e) {
                     return;
                 }
 
-                // Convert key string arrays using our native tool methods
+                // Convert key string arrays using your native tool methods
                 var cleanedHex = privateKey.replace(/[^a-f0-9]/gi, '').toLowerCase();
-                var dsaPrivKey = w3HexToUint8(cleanedHex); // Reuses our native utility
+                var dsaPrivKey = w3HexToUint8(cleanedHex); // Reuses your native utility
 
                 if (dsaPrivKey.length !== 4896) {
                     self.postMessage({ type: 'ERROR', msg: "Key length exception: Expected 4896 bytes, got " + dsaPrivKey.length });
