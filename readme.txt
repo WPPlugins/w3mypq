@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.8
+Stable tag: 3.1.9
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -145,6 +145,16 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.1.9 =
+* Release Date - 30 Sep, 2026 *
+* Note: This release, as promised, is all about the template layout.
+* Note: This new simplified and fixed template layout is not backward-compatible with previous versions. You must ensure that you load all new files and completely clear your browser cache.
+* Fix: All and any inline CSS styles injected by JavaScript (w3mypq.js and w3mypq-common-display.js) into the w3mypq_body.html file have been removed and refactored into dedicated classes. All classes have been added to the w3mypq.css file.
+* Fix: The w3mypq.css file has also been cleaned up and (quite) optimized, making it easier for anyone to customize the w3myQP tool as more like.
+* Change: The default w3myPQ theme now closely matches the native WordPress dashboard/front-end style. All layout colors can now be changed and overridden directly via the CSS file.
+* General: improvements made across all documentation hints, terminology, and instructional phrasing.
+* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can!
 
 = 3.1.8 =
 * Release Date - 28 Sep, 2026*

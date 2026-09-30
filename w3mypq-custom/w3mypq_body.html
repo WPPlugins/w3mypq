@@ -7,7 +7,7 @@
 </div>
 
 <div id="w3mypqCryptoExplain" class="w3mypqExplain">
-  <div>&#128274; ML-KEM 1024 + AES-GCM Hybrid</div>
+  <div>&#128274; ML-KEM + AES-GCM</div>
   <div id="destroySessionHybrid"><img style="margin:0px;width:40px; height:40px;" alt="Destroy session" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjJCMDAiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMCA0djVoLTYiLz48cGF0aCBkPSJNMjAgOWE4IDggMCAwIDAgLTE1LjUgMiIvPjxwYXRoIGQ9Ik00IDIwdi01aDYiLz48cGF0aCBkPSJNNCAxNWE4IDggMCAwIDAgMTUuNSAtMiIvPjwvc3ZnPg=="></div>
 </div>
 
@@ -29,41 +29,31 @@
 <div>
 <button id="btnOpenCinciaKeys" class="buttonC" style="margin-top: 10px;">Cincia keys vault</button>
 </div>
-<div id="cinciaKeysOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(15, 23, 42, 0.98); z-index: 999999; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; padding: 0;">
+<div id="cinciaKeysOverlay" class="cinciaKeysOverlay">
 <!-- CinciaKeys Overlay Screen Container - Full screen lock -->
-<!-- SCROLLABLE WRAPPER PIECE - Adjusted to be 75% wide -->
-<div style="width: 75%; max-width: 900px; min-width: 320px; height: 100%; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 40px;">
+<div class="cinciaKeysWrapper">
 <!-- Top Layer Header Area for the Close Button -->
-<div style="width: 100%; display: flex; justify-content: flex-end; padding: 10px 20px; background-color: #0f172a; border-bottom: 1px solid #1e293b;">
-<button id="btnCloseCinciaKeys" style="padding-right:40px; background: transparent; border: none; color: #94a3b8; font-size: 2.2rem; cursor: pointer; transition: color 0.2s; line-height: 1;" onmouseover="this.style.color='#f8fafc'" onmouseout="this.style.color='#94a3b8'">&times;</button>
+<div class="cinciaKeysHeadClose">
+<button id="btnCloseCinciaKeys" class="btnCloseCinciaKeys" style="">&times;</button>
 </div>
-<div style="width: 100%; background-color: #1e293b; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; border-left: 1px solid #334155; border-right: 1px solid #334155; border-bottom: 1px solid #334155; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); flex-shrink: 0;">
+<div class="cinciaKeysContainer">
 <!-- App Main Container - Responsive width matching the wrapper -->
 <!-- Tabs Header Navigation -->
-<div style="display: flex; background-color: #0f172a; width: 100%; border-bottom: 1px solid #334155;">
-<button id="overlay-btn-split" style="flex: 1; padding: 18px 0; font-size: 1.8rem; font-weight: 600; background-color: #0ea5e9; color: #ffffff; border: none; cursor: pointer; text-align: center;">Split</button>
-<button id="overlay-btn-rebuild" style="flex: 1; padding: 18px 0; font-size: 1.8rem; font-weight: 600; background-color: transparent; color: #94a3b8; border: none; cursor: pointer; text-align: center;">Rebuild</button>
+<div class="cinciaKeysTabsHeader">
+<button id="overlay-btn-split" class="overlay-btn-split">Split</button>
+<button id="overlay-btn-rebuild" class="overlay-btn-rebuild">Rebuild</button>
 </div>
-<div id="overlay-dynamic-content" style="padding: 30px 20px; display: flex; flex-direction: column; gap: 20px;">
+<div id="overlay-dynamic-content" class="overlay-dynamic-content">
 <!-- Dynamic Workspace Content Area -->
-<!-- Content gets programmatically injected here -->
+<!-- Content injected here -->
 </div>
 </div>
 </div>
-<!-- CinciaKeys END -->
-</div>
+</div><!-- CinciaKeys END -->
 <div id="save-mlkem-status"></div>
 </div>
 <div id="wrapGenCryptoKeys" class="wrapGenCryptoKeys">
-
-          <div id="wrapGGenCL" style="display:none">
-            <div style="display:inline-block;">
-             <b class="cText">...please wait</b>
-           </div>
-            <div style="display:inline-block;">
-             <div class="loader"></div>
-            </div>
-          </div>
+          
           <div style="display:none;" id="w3mypq_wrapKeysDownload">
            <div class="w3keysdown"><a href="" target="_blank" id="w3downloadPub_MLKEMKey" download="MLKEM_Public_Key.txt">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ML-KEM Public key&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</a>
            </div>
@@ -128,6 +118,25 @@
 <div id="decrypted-verified" class="decrypted-verified"></div>
 </div>
 </div>
+
+<!-- START DECRYPTED RESULTS -->
+<div id="w3-drawer" class="w3mypq-drawer">
+<div class="w3mypq-drawer-top">
+ <div><h2>Decrypted In-Memory Data</h2></div>
+ <div><button onclick="toggleW3Menu()" class="w3mypq-drawer-topClose"><b>X</b></button></div>
+</div>
+
+ <div><button class="w3mypq-trigger" onclick="toggleW3Menu()" title="Preview Decrypted">
+  <svg viewBox="0 0 24 24" width="50" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+    <circle cx="12" cy="12" r="3"></circle>
+  </svg>
+</button>
+</div>
+
+   <div id="preview-wrapper"></div>
+<!-- END <div id="w3-drawer" -->
+</div>
 <!--
 END <div id="w3mypqWrapDecrypt">
 END DECRYPT HTML ML-KEM
@@ -174,7 +183,7 @@ START ENCRYPT HTML ML-KEM
 </div>
 </div>
 <div class="message-control">
-<div class="w3cbold">or type text</div>
+<div>or type text</div>
 <textarea id="w3mlkemEncryptTxtInput" name="message" placeholder="...to be encrypted"></textarea>
 <div>
 <input class="encrypt-button" type="button" value="Encrypt text">
@@ -206,39 +215,14 @@ END w3mypqWrapEncrypt
 -->
 </div>
 <div id="w3-overlay" class="w3mypq-overlay" onclick="toggleW3Menu()"></div>
-<!-- START DECRYPTED RESULTS -->
-<div id="w3-drawer" class="w3mypq-drawer">
- <button onclick="toggleW3Menu()" style="background:none; border:none; color:#FFF; font-size:50px; float:right; margin:0;padding:0; cursor:pointer;line-height:-1px">&times;</button>
- <button class="w3mypq-trigger" onclick="toggleW3Menu()" title="Preview Decrypted">
-  <svg viewBox="0 0 24 24" width="50" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-    <circle cx="12" cy="12" r="3"></circle>
-  </svg>
-</button>
-    <h2 style="color:#00d2ff; margin-top:0;">Decrypted content</h2>
-    <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-top:20px;">
-        <h4 style="margin:0 0 10px 0;">Hybrid Engine Active</h4>
-    </div>
-   <div id="preview-wrapper" style="text-align:center; padding:20px;"></div>
-<!-- END <div id="w3-drawer" -->
-</div>
+
     </div>
 </div>
 
 <noscript>
-    <style>
-      .w3noscript-overlay {
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background: white; z-index: 100000; display: flex;
-        align-items: center; justify-content: center; text-align: center;
-      }
-      .w3noscript-box {
-        padding: 50px; border: 5px solid red;
-      }
-    </style>
     <div class="w3noscript-overlay">
       <div class="w3noscript-box">
-        <h1 style="color: red;">JAVASCRIPT REQUIRED</h1>
+        <h1>JAVASCRIPT REQUIRED</h1>
         <h3>The w3mypq encryption tool <strong>cannot work</strong> without JavaScript.</h3>
         <h3>Enable it in your browser settings to continue.</h3>
       </div>

@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.1.8
+ * Version: 3.1.9
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later

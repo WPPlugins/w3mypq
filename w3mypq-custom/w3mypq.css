@@ -1,14 +1,28 @@
-/* Fix the wpautop() WP function adding <p> tags on DOM problem
+/*
 
-   So myaybe do not use/add <p> tags into the custom w3mypq_body.html if you use it
+ NOTE: Some HTML classes and IDs are injected into the DOM by JavaScript from
+ w3mypq.js and the optional, customizable w3mypq-common-display.js file
+
+ Fix the wpautop() WP function adding <p> tags on DOM problem, in some templates
+
+   Consequently, you should avoid adding or injecting <p> tags to the custom
+   w3mypq_body.html file if you choose to use it.
+
+   Note: Do you have any other solutions to propose? The native WordPress solution seems to not work." (or "...seems to be failing.")
 */
+
+/* START fix wpautop() */
+
 #wrapw3mypq p {
-    margin: 0 !important;
-    padding: 0 !important;
+    margin:0 !important;
+    padding:0 !important;
 }
 #wrapw3mypq p:empty {
     display: none !important;
-} /* END fix wpautop() */
+}
+
+/* END fix wpautop() */
+
 
 #wrapw3mypq {
  display: flex;
@@ -73,14 +87,14 @@ background-color:#f1f1f2;
 }
 
 #w3mypqCryptoExplain{
-  margin:5px 0 0 0;
+  margin:3px 0 25px 0;
   padding:10px 20px;
   background-color:#e6e7e8;
   font-size:1.0rem;
 }
 
 #w3mypqWrapEncrypt{
-  /*display:none;*/
+  /* display by default */
 }
 
 #w3mypqWrapDecrypt{
@@ -92,8 +106,8 @@ background-color:#f1f1f2;
 }
 
 #destroySessionHybrid{
-padding:0;
-cursor:pointer;
+ padding:0;
+ cursor:pointer;
 }
 
 .mlkem-dsa-loaded,.mlkem-dsa-loaded-pub{
@@ -129,7 +143,7 @@ textarea#w3mlkemEncryptTxtInput{
 
 .w3keysdown {
   border-radius:8px;
-  border:2px solid #333;
+  border:2px solid #231f20;
   background-color: #e6e7e8;
   font-size:14px;
   font-weight:900;
@@ -154,10 +168,10 @@ textarea#w3mlkemEncryptTxtInput{
   text-decoration:none;
 }
 
-.w3keysdown > a::-moz-focus-inner,
-.w3keysdown > a:focus::-moz-focus-inner,
-button::-moz-focus-inner, .w3keysdown > a:focus,
-.w3keysdown > a:active {
+ .w3keysdown > a::-moz-focus-inner,
+ .w3keysdown > a:focus::-moz-focus-inner,
+ button::-moz-focus-inner, .w3keysdown > a:focus,
+ .w3keysdown > a:active {
     border: 0 !important;
     padding: 0 !important;
     outline: none !important;
@@ -197,14 +211,6 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
   font-weight:900;
 }
 
-#wrapGGenCL{
-  text-align:center;
-  line-height:30px;
-  padding:5px;
-  margin:0 20px
-}
-
-
 .wrapEncrypt, .wrapDecrypt, #w3-search-wrapper{
   display:flex;
   flex-direction:column;
@@ -214,15 +220,8 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
   margin:0;
 }
 
-.wrap0-cryptDecryptControls{
+.wrap0-cryptDecryptControls, .wrap1-cryptDecryptControls{
   display: inline-block;
-  justify-content:center;
-  align-items:center;
-  padding:0 15px 5px 15px;
-  margin:0;
-}
-.wrap1-cryptDecryptControls{
- display: inline-block;
   justify-content:center;
   align-items:center;
 }
@@ -234,15 +233,6 @@ button::-moz-focus-inner, .w3keysdown > a:focus,
 
 .ciphertext{
   padding:0 10px;
-}
-
-input#w3-user-search,#w3mlkemEncryptTxtInput{
- font-size:18px;
- margin:0;
- padding:3px;
- background-color: transparent;
- border-radius: 8px;
- /*border:3px solid #f1f1f2;*/
 }
 
 #w3_wrap_link-decrypt-form{
@@ -266,7 +256,22 @@ input#w3-user-search,#w3mlkemEncryptTxtInput{
     box-sizing: border-box;
 }
 
-.likeButt,.buttonC,input[type=file],input[type=button], input[type=submit], input[type=reset]{
+.buttonC{
+  border-radius: 8px;
+  border-style: none;
+  border: 2px solid #333;
+  box-sizing: border-box;
+  max-width: 100%;
+  font-weight: 900;
+  padding: 12px 20px;
+  text-align: center;
+  text-decoration: none;
+  margin-bottom: 20px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.likeButt,input[type=file],input[type=button], input[type=submit], input[type=reset]{
 border-radius: 8px;
   border-style: none;
   border: 2px solid #333;
@@ -320,18 +325,10 @@ a:link.likeButt,a:visited.likeButt,a:hover.likeButt
  text-decoration: none;
 }
 
-#w3loadKeys{
-  padding-top:15px;
-}
-
-.w3cbold{
- text-align:center;
- font-weight:900;
-}
-
-
-.pText{
- padding:10px 15px;
+input{
+ /*font-size:18px;*/
+ padding:3px;
+ border-radius: 8px;
 }
 
 .cText{
@@ -340,13 +337,13 @@ a:link.likeButt,a:visited.likeButt,a:hover.likeButt
   padding:5px 15px;
 }
 
+.cCenter{
+  text-align:center;
+}
+
 #w3downloadEncryptedMsg{
   font-size:30px;
   font-weight:900;
-}
-
-.cCenter{
-  text-align:center;
 }
 
 .decrypted{
@@ -359,7 +356,6 @@ margin: 15px 0 10px 0;
 font-size: 13px;
 padding: 4px 0;
 text-align:center;
-/*width: 90%; */
 display: block;
 }
 
@@ -371,9 +367,6 @@ display: block;
 padding:0 15px;
 margin: 0 15px;
 text-align:center;
-/*font-weight:900;
-border:2px solid #00d2ff;
-background:#000F24;*/
 border-radius:10px;
 display:none;
 }
@@ -391,33 +384,6 @@ display:none;
   overflow-x:hidden;
   overflow-y:hidden;
   /*background:#191919;*/
-}
-
-#w3-selected-emails {
-    font-size: 14px;
-    background: #191919;
-    max-width: 90%;
-    max-height: 200px;
-    overflow: auto;
-}
-
-
-#overlay-dynamic-content > h2{
- font-size: 2.0rem;
- padding:10px;
- margin:0px;
- color:#FFFFFF;
-}
-
-#overlay-dynamic-content > *{
- font-size: 1.6rem;
- padding:10px;
- margin:0px;
-}
-
-#process-split-btn,#process-rebuild-btn{
-   font-size: 2.0rem;
-   margin-bottom:15px;
 }
 
 summary {
@@ -450,16 +416,6 @@ details > summary {
  padding:10px;
 }
 
-#wrapGenCryptoMLKEMKeys{
-  text-align:center;
-  /*color:#FFF;*/
-}
-
-
-.w3GenCryptoMLKEMbutt > p{
-  padding:10px;
-}
-
 .w3GenCryptoMLKEMbutt{
   display:flex;
   justify-content:center;
@@ -468,11 +424,11 @@ details > summary {
 }
 
 .w3GenCryptoMLKEMbutt button{
-background-color:#000;
+background-color:#191c1f;
 color:#fff;
 border-radius:8px;
 border-style:none;
-border:2px solid #333;
+border:2px solid #333333;
 box-sizing: border-box;
 padding:8px;
 font-size:15px;
@@ -496,7 +452,6 @@ font-size:15px;
 
 
 #hybridDecryptResults{
-  /*background-color:#001738;*/
   padding-bottom:20px;
 }
 
@@ -506,7 +461,6 @@ font-size:15px;
   align-items:center;
   justify-content:center;
   padding:0px;
-  /*color:#000;*/
   text-align:center;
 }
 
@@ -515,11 +469,11 @@ font-size:15px;
     font-weight: 100 !important;
     padding: 10px;
     overflow-wrap: break-word;
-    white-space: pre-wrap; /* FIXED: Correct standard wrapping rule */
+    white-space: pre-wrap;
     word-break: break-all;
 }
 
-#w3downloadEncryptedMsg,.decryptedFile{
+#w3downloadEncryptedMsg{
   overflow-wrap:break-word;
   white-space:wrap;
   word-break:break-all;
@@ -533,7 +487,6 @@ font-size:15px;
 /*Preloader*/
 .loader{
     display: block;
-    /*position: relative;*/
     height: 20px;
     width: 140px;
     margin:20px 0px;
@@ -592,17 +545,12 @@ font-size:15px;
 
 .select-display-wrapper {
     position: relative;
-    /*display: none;*/
     margin: 20px 0 0 0;
     text-align:center;
 
 }
 
 #hybrid-decrypted-display-mode {
-    /*background: #0D0D0D;*/
-    /*color: #00d2ff;*/
-    /*color: #0D0D0D;
-    border: 2px solid #00d2ff;*/
     padding: 12px 40px 12px 10px;
     margin:0;
     font-weight:900;
@@ -619,12 +567,52 @@ font-size:15px;
 
 #hybrid-decrypted-display-mode:hover {
     box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
-    /*background: rgba(0, 40, 20, 0.9);*/
 }
 
-
 .decryptedHybridDisplay{
-  padding:10px 0px;
+  padding: 5px;
+  margin-bottom: 20px;
+  /*background-color:#FFFFFF;
+  color:#000000;*/
+  border-radius: 8px;
+  overflow-x: auto;
+  white-space:pre-wrap;
+  width:auto;
+  max-width:100%;
+  height:auto;
+  display:inline-block;
+}
+.decryptedHybridDisplay img,
+.decryptedHybridDisplay video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.decryptedHybridDisplayText{
+  background-color:#FFFFFF;
+  color:#000000;
+}
+
+.decryptedFile{
+  overflow-wrap:break-word;
+  white-space:wrap;
+  word-break:break-all;
+  padding:6px;
+}
+
+#preview-wrapper{
+  text-align:center;
+  padding:20px 30px;
+}
+
+.w3mypq-drawer > h2{
+  color:#FFFFFF;
+  background-color:#333333;
+  padding:10px;
+  margin-top:0;
+  border-left: 2px solid #FFFFFF;
+/*color:#00d2ff;
+font-family: monospace;*/
 }
 
 /* The Overlay: Dims the background and blurs the workspace */
@@ -643,26 +631,59 @@ font-size:15px;
 }
 
 /* The Slide-Out Drawer (Hidden on the right) */
-.w3mypq-drawer {
+.w3mypq-drawer{
     position: fixed;
     top: 0;
     /* Start hidden off-screen by 75% of the viewport width */
     right: -75vw;
     width: 75vw; /* Sets the width to exactly 3/4 of the screen */
     height: 100vh;
-    background: #0D0D0D;
-    border-left: 2px solid #00D2ff;
+    background-color: #191c1f;
+    /*border-left: 2px solid #00D2ff;*/
+    border-left: 2px solid #0059d6;
     box-shadow: 0px 0 50px rgba(0,0,0,0.9);
     transition: right 0.6s cubic-bezier(0.16, 1, 0.3, 1);
     z-index: 3;
     padding: 50px;
     box-sizing: border-box;
     overflow-y: auto;
-    color: #fff;
-    display:none;
+    color: #ffffff;
 }
 
-/* Mobile Safety: On small phones, 3/4 might be too thin, so force 95% */
+/* When active, it slides to the right edge */
+.w3mypq-drawer.active {
+    right: 0;
+}
+
+.w3mypq-drawer-top{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #FFFFFF;
+  background-color:#333333;
+  border-radius:8px;
+  padding:20px 20px;
+  font-family:monospace;
+}
+
+.w3mypq-drawer-top > div > h2{
+  color: #FFFFFF;
+  margin:0;
+  font-family:monospace;
+}
+
+.w3mypq-drawer-topClose{
+background:none;
+border:none;
+color:#0059d6;
+font-size:25px;
+padding: 8px 16px;
+cursor:pointer;
+line-height:1;
+box-sizing: border-box;
+}
+
+/* Mobile Safety: On small phones, 3/4 might be too thin, so we force 95% */
 @media (max-width: 768px) {
     .w3mypq-drawer {
         width: 95vw;
@@ -671,14 +692,6 @@ font-size:15px;
     }
 }
 
-/* When active, it slides to the right edge */
-.w3mypq-drawer.active {
-    right: 0;
-}
-
-.w3mypq-drawer h4{
-  color:#FFFFFF;
-}
 
 /* Activation States */
 .w3mypq-overlay.active {
@@ -686,80 +699,349 @@ font-size:15px;
     visibility: visible;
 }
 
-
 .w3mypq-trigger {
     position: fixed;
     right: 28px;
     bottom: 25px;
     width: 100px;
-    height:100px;
+    height: 100px;
     border-radius: 50%;
     background: linear-gradient(135deg, #3B4568 20%, #333 100%);
     box-shadow: 0 8px 20px rgba(51, 51, 51, 0.4);
-    border: 1px solid #D6D6D6;
+    border: 1px solid #0059d6;
     color: #00d2ff;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
     z-index: 1;
+
+    will-change: transform, box-shadow;
     transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .w3mypq-trigger.ready svg {
-    stroke: #2ecc71; /* "Success" Green */
+    stroke: #0059d6; /* "Success" Green */
     transition: stroke 0.3s ease;
 }
 
 .w3mypq-trigger:hover {
-    transform: scale(1.1) rotate(5deg);
-    box-shadow: 0 12px 25px rgba(0, 210, 255, 0.4);
+    transform: rotate(5deg);
+    box-shadow: 0 12px 25px #0059d6;
 }
 
-/* Subtle pulse to show it is "ready" to preview */
 body .w3mypq-trigger.ready {
-    animation: w3-pulse 3s infinite;
+    animation: w3-pulse 3s infinite ease-in-out;
     backdrop-filter: blur(10px);
 }
 
 @keyframes w3-pulse {
      0% {
-        transform: scale(1);
-        /* Inward Glow */
-        box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7),
-                    inset 0 0 0 0 rgba(0, 255, 136, 0.5);
+        /* Base fallback shadow + tight inner/outer green rings */
+        box-shadow: 0 8px 20px rgba(51, 51, 51, 0.4),
+                    0 0 0 0 rgba(46, 204, 113, 0.7),
+                    inset 0 0 0 0 rgba(46, 204, 113, 0.5);
     }
     70% {
-        transform: scale(1.1);
-        /* Outward Expanding Ring */
-        box-shadow: 0 0 0 20px rgba(0, 255, 136, 0),
-                    inset 0 0 10px rgba(0, 255, 136, 0);
+        /* Rings expand outward and fade cleanly */
+        box-shadow: 0 8px 20px rgba(51, 51, 51, 0.4),
+                    0 0 0 20px rgba(46, 204, 113, 0),
+                    inset 0 0 10px rgba(46, 204, 113, 0);
     }
     100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 0 rgba(0, 255, 136, 0),
-                    inset 0 0 0 0 rgba(0, 255, 136, 0);
+        box-shadow: 0 8px 20px rgba(51, 51, 51, 0.4),
+                    0 0 0 0 rgba(46, 204, 113, 0),
+                    inset 0 0 0 0 rgba(46, 204, 113, 0);
     }
 }
 
-.w3pulse {
-    display: inline-block;
-    animation: w3mypqPulseEffect 2s infinite ease-in-out;
-    will-change: transform, opacity;
+
+/* CINCIA KEYS START */
+
+.cinciaKeysOverlay{
+display: none;
+position: fixed;
+top: 0;
+left: 0;
+width: 100vw;
+height: 100vh;
+background-color: #191c1f;
+z-index: 999999; overflow: hidden; display:
+flex; justify-content: center;
+align-items: flex-start; padding: 0;
+}
+
+.cinciaKeysWrapper{
+width: 75%;
+max-width: 900px;
+min-width: 320px;
+height: 100%;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+padding-bottom: 40px;
+}
+
+.cinciaKeysHeadClose{
+width: 100%;
+display: flex;
+justify-content: flex-end;
+padding: 10px 20px;
+background-color: #231f20;
+border-bottom: 1px solid #1d1d1d;
+}
+
+.btnCloseCinciaKeys{
+padding-right:40px;
+background: transparent;
+border: none;
+color: #94a3b8;
+font-size: 2.2rem;
+cursor: pointer;
+transition: color 0.2s;
+line-height: 1;
+color:#FFFFFF;
+}
+
+.cinciaKeysContainer{
+width: 100%;
+background-color: #f1f1f2;
+border-bottom-left-radius: 16px;
+border-bottom-right-radius: 16px;
+/*border-left: 1px solid #334155;
+border-right: 1px solid #334155;
+border-bottom: 1px solid #334155;*/
+overflow: hidden;
+display: flex;
+flex-direction: column;
+box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+flex-shrink: 0;
+}
+
+.cinciaKeysTabsHeader{
+display: flex;
+background-color: #191c1f;
+width: 100%;
+border-bottom: 1px solid #334155;
+}
+
+/*.overlay-btn-split{
+flex: 1;
+padding: 18px 0;
+font-size: 1.8rem;
+font-weight: 600;
+background-color: #0059d6;
+color: #ffffff;
+border: none;
+cursor: pointer;
+text-align: center;
+}*/
+
+.overlay-btn-split, .overlay-btn-rebuild{
+flex: 1;
+padding: 18px 0;
+font-size: 1.8rem;
+font-weight: 600;
+background-color: transparent;
+color: #94a3b8;
+border: none; cursor:
+pointer; text-align: center;
+}
+
+.overlay-btn-split.active, .overlay-btn-rebuild.active {
+flex: 1;
+padding: 18px 0;
+font-size: 1.8rem;
+font-weight: 600;
+background-color: #0059d6;
+color: #FFFFFF;
+border: none; cursor:
+pointer; text-align: center;
+}
+
+.overlay-dynamic-content{
+padding: 20px;
+display: flex;
+flex-direction: column;
+gap: 20px;
+text-align:center;
+margin-bottom:20px;
 }
 
 
-@keyframes w3mypqPulseEffect {
-    0% {
-        transform: scale(1);
-        opacity: 1;
-    }
-    50% {
-        transform: scale(1.15);
-        opacity: 0.7;
-    }
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
+#overlay-dynamic-content > *{
+ font-size: 1.3rem;
+ padding:10px;
+ margin:0px;
+ text-align:center;
+ /*color:#FFFFFF;*/
+}
+
+#overlay-dynamic-content > h2{
+ background-color:#191c1f;
+ color:#FFFFFF;
+ font-family:monospace;
+}
+
+.split-key-modeTitle, .rebuild-key-modeTitle{
+ text-align: center;
+ margin-bottom: 10px;
+}
+
+.split-key-modeInput, .rebuild-key-modeInput{
+ display: flex;
+ flex-direction: column;
+ gap: 8px;
+ align-items: center
+}
+
+.split-key-modeInput label{
+ font-weight: 600;
+}
+
+.split-key-modeInput input{
+ padding: 12px;
+/* background-color: #fff788;*/
+ border: 1px solid #231f20;
+ border-radius: 8px;
+ outline: none;
+}
+
+.h2CinciaRight span{
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+.process-split-btn, .process-rebuild-btn, .overlay-download-key-btn, .overlay-copy-btn{
+ background-color: #0059d6;
+ color: #ffffff;
+ border: none;
+ padding: 14px;
+ border-radius: 8px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: background-color 0.2s;
+ margin-top: 10px;
+}
+
+.overlay-copy-key-box{
+width:90%;
+height:140px;
+background:#1d1d1d;
+color:#38bdf8;
+border:1px solid
+#334155;
+border-radius:8px;
+padding:12px;
+font-family:monospace;
+resize:none;
+}
+
+.cinciaKeyRebuiltDesc{
+font-size:0.95rem;
+text-align:center;
+}
+
+.cinciaKeyRebuiltTextareaWrap{
+text-align:center;
+}
+
+.cinciaKeyWarnRebuilt{
+font-size:0.9rem !important;
+text-align:center;
+}
+
+/* CINCIA KEYS END */
+
+
+
+/* START Screen when Retrieving encrypted file from vault */
+
+.w3RetrievingEncryptedFile{
+ max-width: 500px;
+ padding: 30px;
+ background: rgba(30, 41, 59, 0.5);
+ border: 1px solid rgba(255,255,255,0.1);
+ border-radius: 12px;
+ box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.w3RetrievingEncFile0{
+  font-size: 50px;
+  margin-bottom: 20px;
+  animation: pulse w3pulse 2s infinite ease-in-out;
+}
+.w3RetrievingEncFile1{
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.4;
+}
+.w3RetrievingEncFile2{
+  font-size: 14px;
+  color: #94a3b8;
+  margin-top: 10px;
+}
+
+/* END Screen when Retrieving encrypted file from vault */
+
+
+
+/* START Screen when a link expired is requested */
+.w3errorLinkExpired{
+  max-width: 500px;
+  padding: 30px;
+  background: #1E293B;
+  border: 1px solid #0059d6;
+  border-radius: 12px;
+}
+
+.w3errorLinkExpRow1{
+  font-size: 50px;
+  margin-bottom: 20px;
+}
+.w3errorLinkExpRow2{
+  font-size: 22px;
+  font-weight: 600;
+  color: #ef4444;
+}
+.w3errorLinkExpRow3{
+  font-size: 15px;
+  color: #cbd5e1;
+  margin-top: 10px;
+}
+.w3errorLinkExpClose{
+ margin-top: 20px;
+ padding: 10px 20px;
+ background: #0059d6;
+ color: white;
+ border: none;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: 600;
+}
+
+/* END Screen when a link expired is requested */
+
+/* COMMON */
+
+.w3removeRecipientX{
+  margin-right: 8px;
+  vertical-align: middle;
+  pointer-events: none;
+  color: #ff4444;
+}
+
+/* END COMMON */
+
+
+
+
+.w3noscript-overlay {
+ position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+ background: white; z-index: 100000; display: flex;
+ align-items: center; justify-content: center; text-align: center;
+}
+.w3noscript-box {
+ padding: 50px; border: 5px solid red;
 }
