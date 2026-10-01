@@ -31,7 +31,7 @@
  min-width:100%;
  background-color:#f1f1f2;
  /*font-family: 'Fira Code', monospace;*/
- /* color:#000000; */
+ color:#000000;
 }
 
 .wrapw3mypq {
@@ -219,6 +219,7 @@ textarea#w3mlkemEncryptTxtInput{
   width:100%;
   margin:0;
 }
+
 
 .wrap0-cryptDecryptControls, .wrap1-cryptDecryptControls{
   display: inline-block;
@@ -462,6 +463,7 @@ font-size:15px;
   justify-content:center;
   padding:0px;
   text-align:center;
+  margin-bottom:20px;
 }
 
 #privKeyInfoMLKEM, #pubKeyInfoMLKEM{

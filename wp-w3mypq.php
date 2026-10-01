@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.1.9
+ * Version: 3.2.0
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -69,11 +69,14 @@ class W3MYPQ_Handler {
         // See    Server shield - ONLY - code START    section more below
 
         add_action('admin_menu', array($this, 'w3mypq_register_server_shield_page'));
-        add_action('plugins_loaded', array($this, 'w3mypq_server_shield_interceptor'), 1);
-        add_action('plugins_loaded', array( $this, 'w3mypq_global_firewall_shield'));
         add_action('admin_footer', array($this, 'w3mypq_inject_admin_shield_modal_assets'));
 
         $this->w3mypq_opt_shield = (!empty( get_option('w3mypq_server_shield') )) ? get_option('w3mypq_server_shield') : array();
+
+       if ( ! empty($this->w3mypq_opt_shield['shield_active']) ){
+        add_action('plugins_loaded', array($this, 'w3mypq_server_shield_interceptor'), 1);
+        add_action('plugins_loaded', array( $this, 'w3mypq_global_firewall_shield'));
+       }
 
         // Server shield END
 
@@ -578,6 +581,14 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         ), 401);
     }
 
+      require_once ABSPATH . 'wp-admin/includes/file.php';
+
+      if ( ! WP_Filesystem() ) {
+       return new WP_Error( 'fs_error', __( 'Filesystem error initializing subsystems.', 'w3mypq' ), array( 'status' => 500 ) );
+      }
+
+       global $wp_filesystem;
+
     // --- DAILY UPLOAD QUOTA RESTRICTION CHECK ---
     $daily_quota = isset($this->w3mypq_opt['daily_quota'])
         ? absint($this->w3mypq_opt['daily_quota']) * 1024 * 1024
@@ -589,6 +600,13 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         $current_quota = intval(get_transient($transient_key));
 
         if (($current_quota + $incoming_size) > $daily_quota) {
+
+         $upload_dir = wp_upload_dir();
+         $user_salt = md5($sender_login);
+         $temp_assembly_dir = $upload_dir['basedir'] . '/w3mypq_staging/bpq_' . $user_salt . '_' . sanitize_file_name($upload_id) . '/';
+
+          $wp_filesystem->delete( $temp_assembly_dir, true );
+
             return new WP_REST_Response(array(
                 'status'  => 'error',
                 'message' => 'Security Abort: You have exceeded your daily upload quota.'
@@ -689,6 +707,9 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
     $chunk_target_destination = $temp_assembly_dir . 'part_' . $chunk_index . '.tmp';
 
     if (!move_uploaded_file($uploaded_chunk['tmp_name'], $chunk_target_destination)) {
+
+        $wp_filesystem->delete( $temp_assembly_dir, true );
+        delete_transient($w3_session_key);
          return new WP_Error('write_failure', 'Chunk tracking storage drop.', array('status' => 500));
     }
     if ($chunk_index === ($total_chunks - 1)) {
@@ -724,7 +745,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
             }
         }
         fclose($master_output_stream);
-        @rmdir($temp_assembly_dir);
+        $wp_filesystem->delete( $temp_assembly_dir, true );
 
         // Terminate the transient session to protect against future replay attempts
         delete_transient($w3_session_key);
@@ -1755,14 +1776,14 @@ public function get_wp_users( $request ) {
                     <input type="hidden" name="action" value="w3mypq_execute_vault_purge" />
                     <?php wp_nonce_field( 'w3mypq_purge_action_nonce', 'w3_purge_nonce' ); ?>
 
-                    <!-- ?? ACTION BUTTON 1: PURGE STORAGE FILES & DAILY QUOTAS ONLY (SAFE FOR KEYS) -->
+                    <!-- ACTION BUTTON 1: PURGE STORAGE FILES & DAILY QUOTAS ONLY (SAFE FOR KEYS) -->
                     <div style="margin-bottom: 25px; padding: 12px; background: #f6f7f7; border-left: 4px solid #3b82f6;">
                         <p style="margin: 0 0 10px 0; font-weight: 600;"><?php esc_html_e( 'Clean Storage Vault & Reset Quotas', 'w3mypq' ); ?></p>
                         <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all uploaded files, temporary staging files, download tracking codes, and resets user daily upload quota limits. Users keys are untouched.', 'w3mypq' ); ?></p>
                         <input type="submit" name="w3_purge_scope_files_only" class="button button-secondary" value="<?php esc_attr_e( 'Delete Files & Reset Quotas Only', 'w3mypq' ); ?>" onclick="return confirm('<?php esc_attr_e( 'Are you sure you want to clear all storage files and quota counters? Users public keys will be saved.', 'w3mypq' ); ?>');" />
                     </div>
 
-                    <!-- ?? ACTION BUTTON 2: FULL RESET (WIPES EVERYTHING INCLUDING KEYS) -->
+                    <!-- ACTION BUTTON 2: FULL RESET (WIPES EVERYTHING INCLUDING KEYS) -->
                     <div style="padding: 12px; background: #fff5f5; border-left: 4px solid #d63638;">
                         <p style="margin: 0 0 10px 0; font-weight: 600; color: #d63638;"><?php esc_html_e( 'Total Reset (Wipe Everything)', 'w3mypq' ); ?></p>
                         <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all files, clears quotas, and permanently drops all stored public cryptographic keys (ML-KEM & ML-DSA) from user profiles.', 'w3mypq' ); ?></p>
@@ -2227,6 +2248,10 @@ private function w3mypq_is_action_protected() {
  */
 public function w3mypq_inject_admin_shield_modal_assets() {
     if (!is_admin()) return;
+    
+  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+		return;
+	}
 
     $shield_options = get_option('w3mypq_server_shield', array());
     $challenge_text = isset($shield_options['shield_challenge']) ? $shield_options['shield_challenge'] : '';
@@ -2410,6 +2435,9 @@ public function w3mypq_server_shield_interceptor() {
 
     $shield_options = get_option('w3mypq_server_shield', array());
 
+	if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+		return;
+	}
     if ( empty($shield_options['shield_active']) ) {
         return;
     }
@@ -2439,6 +2467,10 @@ public function w3mypq_server_shield_interceptor() {
 
 
 private function w3mypq_render_shield_prompt_overlay() {
+
+	if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+		return;
+	}
     status_header(403);
 
     $has_error = isset($_POST['w3mypq_shield_execution_attempt']);
@@ -2524,7 +2556,7 @@ private function w3mypq_render_shield_prompt_overlay() {
 
                     var file = files[0];
                     if (document.getElementById('dropzone_text')) {
-                        document.getElementById('dropzone_text').innerText = File.name + " (" + file.size + " bytes)";
+                        document.getElementById('dropzone_text').innerText = file.name + " (" + file.size + " bytes)";
                     }
 
                     var reader = new FileReader();

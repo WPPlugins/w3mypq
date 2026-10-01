@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.1.9
+Stable tag: 3.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -145,6 +145,15 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.2.0 =
+* Release Date - 30 Sep, 2026 *
+* Fix: Resolved an issue where the w3myPQ Shield would trigger even if deactivated.
+* Note: You will likely need to disable the w3mypq plugin to resolve this issue and then execute the update.
+* Fix: Resolved a code error on line 2527 inside the `wp-w3mypq.php` file regarding the dropzone text assignment: `document.getElementById('dropzone_text').innerText = file.name + " (" + file.size + " bytes)";`
+* Fix: Optimized the `w3mypq_handle_incoming_rest_payload()` (for the BPQ ghost file sharing) function in `wp-w3mypq.php` to ensure it correctly purges temporary payload files and folder from the `wp-content/uploads/w3mypq_staging/` folder using the native WP_Filesystem() and also in case of errors.
+* Fix: w3mypq.css and w3mypg_body.html remove some <br> tags. <br> tags will be removed all over on next 3.2.1 version.
+* Info: The wp-w3mypq.php PHP code will be optimized and all fixed on 3.2.1. Anyway it is fully working now.
 
 = 3.1.9 =
 * Release Date - 30 Sep, 2026 *
