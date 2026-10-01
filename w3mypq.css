@@ -53,6 +53,7 @@ background-color:#f1f1f2;
 }
 
 .interface button {
+	cursor:pointer;
   flex: 1 1 150px;
   min-width: 120px;
   padding: 12px;
@@ -87,7 +88,7 @@ background-color:#f1f1f2;
 }
 
 #w3mypqCryptoExplain{
-  margin:3px 0 25px 0;
+  margin:0px 0 25px 0;
   padding:10px 20px;
   background-color:#e6e7e8;
   font-size:1.0rem;
@@ -217,7 +218,7 @@ textarea#w3mlkemEncryptTxtInput{
   justify-content:center;
   align-items:center;
   width:100%;
-  margin:0;
+  margin:0 0 25px 0;
 }
 
 
@@ -330,6 +331,7 @@ input{
  /*font-size:18px;*/
  padding:3px;
  border-radius: 8px;
+ cursor:pointer;
 }
 
 .cText{
@@ -1035,16 +1037,16 @@ text-align:center;
 }
 
 .wpw3MLKEMPrivateKeyLoad{
-	background:#0059d6;
-	color:#FFFFFF;
-	border:none;
-	padding:10px 20px;
-	cursor:pointer;
-	border-radius:5px
+  background:#0059d6;
+  color:#FFFFFF;
+  border:none;
+  padding:10px 20px;
+  cursor:pointer;
+  border-radius:5px
 }
 
 #w3EncryptedLoaded > h2{
-	font-family:monospace;
+  font-family:monospace;
 }
 
 /* END COMMON */

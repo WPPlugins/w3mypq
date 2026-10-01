@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -146,6 +146,15 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 3.2.1 =
+* Release Date - 01 Oct, 2026 *
+* Fix: The `wp-w3mypq.php` PHP codebase has been thoroughly cleaned up and optimized.
+* Fix: Corrected a missing `</div>` tag in `w3mypq_body.html` and stripped out all `<br>` tags.
+* Fix: The `w3mypq.css` default file has been definitively resolved and finalized.
+* Fix: Option `w3mypq_server_shield` deletion upon plugin uninstall.
+* Note: The core template structure and default JavaScript codebase are now highly stable. The template is unlikely to change for a long (but very long) time. Remember to clear your browser cache.
+* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can!
+
 = 3.2.0 =
 * Release Date - 30 Sep, 2026 *
 * Fix: Resolved an issue where the w3myPQ Shield would trigger even if deactivated.
@@ -163,7 +172,6 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fix: The w3mypq.css file has also been cleaned up and (quite) optimized, making it easier for anyone to customize the w3myQP tool as more like.
 * Change: The default w3myPQ theme now closely matches the native WordPress dashboard/front-end style. All layout colors can now be changed and overridden directly via the CSS file.
 * General: improvements made across all documentation hints, terminology, and instructional phrasing.
-* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can!
 
 = 3.1.8 =
 * Release Date - 28 Sep, 2026*
@@ -187,7 +195,6 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fix: Hardened plugin activation rules to stop options auto-triggering on fresh installs.
 * Security option: Bundled zero-trust emoji CDN stripping into the CSP lockdown toggle, when Lockdown Content Security Policy (CSP) option is active.
 * Security option: Eliminated s.w.org background network requests to block domain injections, when Lockdown Content Security Policy (CSP) option is active.
-* Enjoy! Please report any bugs you find and feel free to contribute to improving the code in any way you can. Thank you!
 
 = 3.1.5 =
 * Release Date - 20 Sep, 2026*

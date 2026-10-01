@@ -31,7 +31,7 @@
  min-width:100%;
  background-color:#f1f1f2;
  /*font-family: 'Fira Code', monospace;*/
- /* color:#000000; */
+ color:#000000;
 }
 
 .wrapw3mypq {
@@ -87,7 +87,7 @@ background-color:#f1f1f2;
 }
 
 #w3mypqCryptoExplain{
-  margin:3px 0 25px 0;
+  margin:0px 0 25px 0;
   padding:10px 20px;
   background-color:#e6e7e8;
   font-size:1.0rem;
@@ -217,7 +217,7 @@ textarea#w3mlkemEncryptTxtInput{
   justify-content:center;
   align-items:center;
   width:100%;
-  margin:0;
+  margin:0 0 25px 0;
 }
 
 
@@ -1035,16 +1035,16 @@ text-align:center;
 }
 
 .wpw3MLKEMPrivateKeyLoad{
-	background:#0059d6;
-	color:#FFFFFF;
-	border:none;
-	padding:10px 20px;
-	cursor:pointer;
-	border-radius:5px
+  background:#0059d6;
+  color:#FFFFFF;
+  border:none;
+  padding:10px 20px;
+  cursor:pointer;
+  border-radius:5px
 }
 
 #w3EncryptedLoaded > h2{
-	font-family:monospace;
+  font-family:monospace;
 }
 
 /* END COMMON */
