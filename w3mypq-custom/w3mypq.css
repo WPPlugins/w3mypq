@@ -53,6 +53,7 @@ background-color:#f1f1f2;
 }
 
 .interface button {
+	cursor:pointer;
   flex: 1 1 150px;
   min-width: 120px;
   padding: 12px;
@@ -330,6 +331,7 @@ input{
  /*font-size:18px;*/
  padding:3px;
  border-radius: 8px;
+ cursor:pointer;
 }
 
 .cText{
@@ -782,6 +784,7 @@ overflow-y: auto;
 display: flex;
 flex-direction: column;
 padding-bottom: 40px;
+margin-bottom:30px;
 }
 
 .cinciaKeysHeadClose{
@@ -867,7 +870,7 @@ display: flex;
 flex-direction: column;
 gap: 20px;
 text-align:center;
-margin-bottom:20px;
+margin-bottom:40px;
 }
 
 

@@ -2,8 +2,8 @@
 /**
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
- * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.2.1
+ * Description: Post-quantum encryption, decryption, ML-KEM, AES-GCM, ML-DSA, file sharing, keys vault, and WordPress shield.
+ * Version: 3.2.3
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -128,7 +128,7 @@ class W3MYPQ_Handler {
          }
 
            // Calculate dynamic remaining daily bytes allocation
-            $daily_quota_mb = isset( $w3mypq_options['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 100;
+            $daily_quota_mb = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 100;
             $quota_bytes_limit = $daily_quota_mb * 1024 * 1024;
 
             $current_user = wp_get_current_user();

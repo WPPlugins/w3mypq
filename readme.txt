@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.2.1
+Stable tag: 3.2.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -42,6 +42,7 @@ As a user, if you worry about a compromised server or a malicious administrator,
 * Dynamic encrypted file retention storage periods.
 * Maximum unique recipients allowed per file.
 * Cryptographic Security Headers & Shields options.
+* Ghost Rider, a powerful and experimental PQ Server WordPress Shield.
 * The Vault Module Maintenance feature provides easy options to execute targeted administrative cleanup routines on the server or for testing purposes.
 
 Manage all configuration panels by navigating to: WP Admin -> Settings -> w3mypq.
@@ -145,6 +146,11 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.2.3 =
+* Release Date - 02 Oct, 2026 *
+* Fix: Corrected `$daily_quota_mb` in wp-w3mypq.php to properly calculate the user's Daily Storage Available value, which previously defaulted to 100MB on latest 3.2.1.
+
 
 = 3.2.1 =
 * Release Date - 01 Oct, 2026 *
