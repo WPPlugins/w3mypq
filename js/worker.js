@@ -383,91 +383,140 @@ async function decryptFileForMultipleMLKEM1024(arrayBuffer, alicePrivateKey, sen
 
 
 
-self.onmessage = async (e) => {
-    // Destructure everything sent from the main thread
-    const {
-        action,
-        buffer,
-        files,
-        publicKeys,
-        privateKey,
-        library_url,
-        senderDsaPrivateKeyHex,
-        sender_pub_mldsa
-    } = e.data;
+self.addEventListener('message', async function(e) {
+    try {
 
+        const {
+            action,
+            buffer,
+            files,
+            publicKeys,
+            privateKey,
+            library_url,
+            senderDsaPrivateKeyHex,
+            sender_pub_mldsa,
+            message
+        } = e.data;
 
-    // Synchronously import noble library using the path sent from PHP
-    if (library_url) {
-        try {
+        // Diagnostic feedback message back upstream to see if the thread woke up
+        //self.postMessage({ type: 'LOG', msg: "Worker thread initialized. Action received: " + action });
+
+        // ==========================================
+        // CORE INTEGRATION: Library URL imports loop check
+        // ==========================================
+        if (library_url) {
             importScripts(library_url);
-        } catch (importError) {
-            self.postMessage({ type: 'ERROR', msg: "Worker failed to import library: " + importError.message });
+        } else {
+            self.postMessage({ type: 'ERROR', msg: "Handshake Failed: library_url was not provided to the worker." });
             return;
         }
-    } else {
-        self.postMessage({ type: 'ERROR', msg: "Security Handshake Failed: library_url was not provided to the worker." });
-        return;
-    }
 
-    // Double check that noblePQC successfully attached itself to the worker scope
-    if (typeof self.noblePQC === 'undefined') {
-        self.postMessage({ type: 'ERROR', msg: "noblePQC is not defined after importScripts execution." });
-        return;
-    }
+        if (typeof self.noblePQC === 'undefined') {
+            self.postMessage({ type: 'ERROR', msg: "noblePQC is not defined after importScripts execution." });
+            return;
+        }
 
-    // ==========================================
-    // ACTION: MLKEM_ENCRYPT
-    // ==========================================
-    if (action === 'MLKEM_ENCRYPT') {
-        const importedKeys = publicKeys.map(keyHex => {
-            const bytes = hexToUint8Array(keyHex);
-            if (bytes.length !== 1568) {
-                throw new Error(`Invalid Key Length! Expected 1568, got ${bytes.length}.`);
+        // ==========================================
+        // ACTION: SHIELD_SIGN (Vanguard Firewall Handshake)
+        // ==========================================
+        if (action === 'SHIELD_SIGN') {
+            try {
+                // Map the correct available post-quantum namespace object
+                var activeEngine = self.noblePQC || self.noblePostQuantum || self.noble;
+                if (!activeEngine) {
+                    self.postMessage({ type: 'ERROR', msg: "Cryptographic core namespace missing in worker scope." });
+                    return;
+                }
+
+                var dsaEngine = activeEngine.ml_dsa87;
+                if (!dsaEngine) {
+                    self.postMessage({ type: 'ERROR', msg: "ML-DSA-87 algorithm module not found in the loaded engine." });
+                    return;
+                }
+
+                // Convert key string arrays using our native tool methods
+                var cleanedHex = privateKey.replace(/[^a-f0-9]/gi, '').toLowerCase();
+                var dsaPrivKey = w3HexToUint8(cleanedHex); // Reuses our native utility
+
+                if (dsaPrivKey.length !== 4896) {
+                    self.postMessage({ type: 'ERROR', msg: "Key length exception: Expected 4896 bytes, got " + dsaPrivKey.length });
+                    return;
+                }
+
+                // Run the signature routine
+                var msgBytes = new TextEncoder().encode(buffer);
+                var signatureCtx = new TextEncoder().encode("w3mypq-shield-sig-v1");
+                var signatureResult = dsaEngine.sign(msgBytes, dsaPrivKey, { context: signatureCtx });
+
+                // Binary to string mapping conversion
+                var hexSignature = Array.from(new Uint8Array(signatureResult))
+                    .map(function(b) { return b.toString(16).padStart(2, '0'); })
+                    .join('');
+
+                // Return response to overlay parent form container layout
+                self.postMessage({ type: 'DONE_SHIELD', signature: hexSignature });
+                return;
+
+            } catch (shieldErr) {
+                self.postMessage({ type: 'ERROR', msg: "Lattice Engine Exception: " + shieldErr.message });
+                return;
             }
-            return bytes;
-        });
-
-        try {
-            let dataToEncrypt = (files && files.length > 0) ? await packFiles(files) : buffer;
-            const result = await encryptFileForMultipleMLKEM1024(dataToEncrypt, importedKeys, senderDsaPrivateKeyHex);
-
-            self.postMessage({ type: 'DONE', result: result });
-        } catch (err) {
-            self.postMessage({ type: 'ERROR', msg: "Key Import Failed: " + err.message });
         }
-    }
 
-    // ==========================================
-    // ACTION: MLKEM_DECRYPT
-    // ==========================================
+        // ==========================================
+        // ACTION: MLKEM_ENCRYPT
+        // ==========================================
+        if (action === 'MLKEM_ENCRYPT') {
+            const importedKeys = publicKeys.map(keyHex => {
+                const bytes = hexToUint8Array(keyHex);
+                if (bytes.length !== 1568) {
+                    throw new Error(`Invalid Key Length! Expected 1568, got ${bytes.length}.`);
+                }
+                return bytes;
+            });
+
+            try {
+                let dataToEncrypt = (files && files.length > 0) ? await packFiles(files) : buffer;
+                const result = await encryptFileForMultipleMLKEM1024(dataToEncrypt, importedKeys, senderDsaPrivateKeyHex);
+
+                self.postMessage({ type: 'DONE', result: result });
+            } catch (err) {
+                self.postMessage({ type: 'ERROR', msg: "Key Import Failed: " + err.message });
+            }
+        }
+
+        // ==========================================
+        // ACTION: MLKEM_DECRYPT
+        // ==========================================
         if (action === 'MLKEM_DECRYPT') {
-        try {
-            // Extract both the decrypted payload and the verified authentic status from the returned object package
-            const { buffer: decryptedPackedBuffer, isAuthentic } = await decryptFileForMultipleMLKEM1024(buffer, privateKey, sender_pub_mldsa);
+            try {
+                const { buffer: decryptedPackedBuffer, isAuthentic } = await decryptFileForMultipleMLKEM1024(buffer, privateKey, sender_pub_mldsa);
 
-            const unpacked = await unpackFiles(decryptedPackedBuffer);
-            const transferables = unpacked.files.map(f => f.data.buffer || f.data);
+                const unpacked = await unpackFiles(decryptedPackedBuffer);
+                const transferables = unpacked.files.map(f => f.data.buffer || f.data);
 
-            // Pristine post-quantum verified status sent straight to frontend DOM elements
-            self.postMessage({ type: 'DONE_DECRYPT', result: { unpacked, isAuthentic } }, transferables);
-            self.close();
-        } catch (err) {
-            self.postMessage({ type: 'ERROR', msg: err.message });
+                self.postMessage({ type: 'DONE_DECRYPT', result: { unpacked, isAuthentic } }, transferables);
+                self.close();
+            } catch (err) {
+                self.postMessage({ type: 'ERROR', msg: err.message });
+            }
         }
-    }
 
-
-    // ==========================================
-    // ACTION: ML_DSA_GETKEYS
-    // ==========================================
-    if (action === 'ML_KEMDSA_GETKEYS') {
-        try {
-            let keysRes = await genkeys();
-            self.postMessage({ type: 'DONE_KEYS', result: [...keysRes] });
-            self.close();
-        } catch (err) {
-            self.postMessage({ type: 'ERROR', msg: err.message });
+        // ==========================================
+        // ACTION: ML_DSA_GETKEYS / ML_KEMDSA_GETKEYS
+        // ==========================================
+        if (action === 'ML_KEMDSA_GETKEYS') {
+            try {
+                let keysRes = await genkeys();
+                self.postMessage({ type: 'DONE_KEYS', result: [...keysRes] });
+                self.close();
+            } catch (err) {
+                self.postMessage({ type: 'ERROR', msg: err.message });
+            }
         }
+        
+    } catch (globalErr) {
+        // CATCH UNHANDLED EXCEPTIONS: Ensure any parse/syntax failures route safely to parent window
+        self.postMessage({ type: 'ERROR', msg: "Worker Runtime Crash: " + globalErr.message });
     }
-};
+});

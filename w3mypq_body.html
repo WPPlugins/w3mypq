@@ -1,6 +1,6 @@
-<!-- (C) 2026 axew3.com -->
 <div id="wrapw3mypq">
 <div class="wrapw3mypq">
+
 <div class="interface">
   <button class="w3-active" id="cryptInterface">Encrypt</button>
   <button id="decryptInterface">Decrypt</button>
@@ -8,7 +8,7 @@
 </div>
 
 <div id="w3mypqCryptoExplain" class="w3mypqExplain">
-  <div>&#128274; ML-KEM 1024 + AES-GCM Hybrid</div>
+  <div>&#128274; ML-KEM + AES-GCM</div>
   <div id="destroySessionHybrid"><img style="margin:0px;width:40px; height:40px;" alt="Destroy session" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjJCMDAiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMCA0djVoLTYiLz48cGF0aCBkPSJNMjAgOWE4IDggMCAwIDAgLTE1LjUgMiIvPjxwYXRoIGQ9Ik00IDIwdi01aDYiLz48cGF0aCBkPSJNNCAxNWE4IDggMCAwIDAgMTUuNSAtMiIvPjwvc3ZnPg=="></div>
 </div>
 
@@ -18,7 +18,7 @@
 <div><button id="w3GenCryptoMLKEMKeys" class="buttonC">Generate keys</button>
 <dialog closedby="any" id="w3GenCryptoMLKEMKeysDialog">
    <button class="modalKeyGenClose-x" onclick="this.closest('dialog').close()" aria-label="Close dialog">&times;</button>
-  <p>Do you want to save your public ML-KEM and ML-DSA keys to your profile?<br>Existing keys will be replaced.</p>
+  <div>Do you want to save your public ML-KEM and ML-DSA keys to your profile?<br>Existing keys will be replaced.</div>
   <div class="w3GenCryptoMLKEMKeysInDialog">
     <div class="w3GenCryptoMLKEMbutt">
     <button onclick="w3mypqcloseDialog('donotsave')" autofocus>Only download, do not save/replace keys on profile</button>
@@ -30,41 +30,31 @@
 <div>
 <button id="btnOpenCinciaKeys" class="buttonC" style="margin-top: 10px;">Cincia keys vault</button>
 </div>
-<div id="cinciaKeysOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(15, 23, 42, 0.98); z-index: 999999; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; padding: 0;">
-<!-- CinciaKeys Overlay Screen Container - Full screen lock -->
-<!-- SCROLLABLE WRAPPER PIECE - Adjusted to be 75% wide -->
-<div style="width: 75%; max-width: 900px; min-width: 320px; height: 100%; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 40px;">
+<div id="cinciaKeysOverlay" class="cinciaKeysOverlay">
+
+<div class="cinciaKeysWrapper">
 <!-- Top Layer Header Area for the Close Button -->
-<div style="width: 100%; display: flex; justify-content: flex-end; padding: 10px 20px; background-color: #0f172a; border-bottom: 1px solid #1e293b;">
-<button id="btnCloseCinciaKeys" style="padding-right:40px; background: transparent; border: none; color: #94a3b8; font-size: 2.2rem; cursor: pointer; transition: color 0.2s; line-height: 1;" onmouseover="this.style.color='#f8fafc'" onmouseout="this.style.color='#94a3b8'">&times;</button>
+<div class="cinciaKeysHeadClose">
+<button id="btnCloseCinciaKeys" class="btnCloseCinciaKeys" style="">&times;</button>
 </div>
-<div style="width: 100%; background-color: #1e293b; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; border-left: 1px solid #334155; border-right: 1px solid #334155; border-bottom: 1px solid #334155; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); flex-shrink: 0;">
+<div class="cinciaKeysContainer">
 <!-- App Main Container - Responsive width matching the wrapper -->
 <!-- Tabs Header Navigation -->
-<div style="display: flex; background-color: #0f172a; width: 100%; border-bottom: 1px solid #334155;">
-<button id="overlay-btn-split" style="flex: 1; padding: 18px 0; font-size: 1.8rem; font-weight: 600; background-color: #0ea5e9; color: #ffffff; border: none; cursor: pointer; text-align: center;">Split</button>
-<button id="overlay-btn-rebuild" style="flex: 1; padding: 18px 0; font-size: 1.8rem; font-weight: 600; background-color: transparent; color: #94a3b8; border: none; cursor: pointer; text-align: center;">Rebuild</button>
+<div class="cinciaKeysTabsHeader">
+<button id="overlay-btn-split" class="overlay-btn-split">Split</button>
+<button id="overlay-btn-rebuild" class="overlay-btn-rebuild">Rebuild</button>
 </div>
-<div id="overlay-dynamic-content" style="padding: 30px 20px; display: flex; flex-direction: column; gap: 20px;">
+<div id="overlay-dynamic-content" class="overlay-dynamic-content">
 <!-- Dynamic Workspace Content Area -->
-<!-- Content gets programmatically injected here -->
+<!-- Content injected here -->
 </div>
 </div>
 </div>
-<!-- CinciaKeys END -->
 </div>
 <div id="save-mlkem-status"></div>
 </div>
 <div id="wrapGenCryptoKeys" class="wrapGenCryptoKeys">
 
-          <div id="wrapGGenCL" style="display:none">
-            <div style="display:inline-block;">
-             <b class="cText">...please wait</b>
-           </div>
-            <div style="display:inline-block;">
-             <div class="loader"></div>
-            </div>
-          </div>
           <div style="display:none;" id="w3mypq_wrapKeysDownload">
            <div class="w3keysdown"><a href="" target="_blank" id="w3downloadPub_MLKEMKey" download="MLKEM_Public_Key.txt">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ML-KEM Public key&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</a>
            </div>
@@ -82,22 +72,28 @@
           </div>
 </div>
 </div>
-<div class="cCenter" id="w3loadKeys"><span class="cText">Load ML-KEM key(s)</span><br><input class="buttonC" type="file" id="myPubPrivKeyTXT" name="myPubPrivKeyTXT" accept=".txt, text/plain, image/png, image/jpeg"></div>
+
+<div class="cCenter" id="w3loadKeys">
+<div><span class="cText">Load ML-KEM key(s)</span></div>
+<div><input class="buttonC" type="file" id="myPubPrivKeyTXT" name="myPubPrivKeyTXT" accept=".txt, text/plain, image/png, image/jpeg"></div>
+</div>
+
 <div id="w3mypqWrapDecrypt">
+
 <div id="wrapDecrypt">
-<div class="cCenter">
+
 <div class="wrapKeysUploadedInfo">
 <div style="" id="w3wrapPrivKeyInfo">
 <details><summary id="privKeyState">Private key not loaded</summary><div id="privKeyInfoMLKEM"></div></details>
 </div>
-<div class="cCenter"><span class="cText">Load sender ML-DSA Public Key</span><br>and check the file's authenticity<br>
-<input class="buttonC" type="file" id="senderMldsaPubLoad" name="senderMldsaPubLoad" accept=".txt, text/plain, image/png, image/jpeg">
-<br><span class="mlkem-dsa-PUBNOTloaded" id="pub-mlkem-dsa-state">Sender Public ML-DSA sign key not loaded</span>
-<br><br>
+<div class="cCenter"><span class="cText">Load sender ML-DSA Public Key</span><br>and check the file's authenticity
+<div><input class="buttonC" type="file" id="senderMldsaPubLoad" name="senderMldsaPubLoad" accept=".txt, text/plain, image/png, image/jpeg"></div>
+<div><span class="mlkem-dsa-PUBNOTloaded" id="pub-mlkem-dsa-state">Sender Public ML-DSA sign key not loaded</span></div>
 </div>
 </div>
-<div>
-<span class="cText">Decrypt file</span><br>
+
+<div class="cCenter">
+<div class="cText">Decrypt file</div>
 <div id="select-display-wrapper" class="select-display-wrapper">
 <select id="hybrid-decrypted-display-mode">
 <option value="drawer" selected>Display in Drawer (On-RAM)</option>
@@ -107,34 +103,51 @@
 <input class="buttonC" type="file" id="mlkemCryptedFile" name="myCryptedFile">
 </div>
 </div>
+
 <div class="centerc decrypted" id="w3_wrap_link-decrypt-form"></div>
 <div class="centerc decrypted">
 <div id="w3EncryptedLoaded">
 <h2 class="h2EncryptedLoaded">Encrypted File Loaded</h2>
-<p>The message is ready to be decrypted<br><b>load your ML-KEM Private key to proceed</b></p>
-<p><input type="file" name="wpw3MLKEMPrivateKeyLoad" id="wpw3MLKEMPrivateKeyLoad" accept=".pem,.txt,.key,.priv" style="background:#0073aa;color:white;border:none; padding:10px 20px;cursor:pointer;border-radius:5px;"></p>
+<div><div>The file is ready to be decrypted</div><div><b>load your ML-KEM Private key to proceed</b></div></div>
+<div><input type="file" name="wpw3MLKEMPrivateKeyLoad" id="wpw3MLKEMPrivateKeyLoad" class="wpw3MLKEMPrivateKeyLoad" accept=".pem,.txt,.key,.priv"></div>
 
 <div id="loaderReadyEncrypted" style="display:none;">
-<div class="loader" id="loader" style=""></div>
+<div class="loader"></div>
 </div>
 
 
-<p>or <a href="" target="_blank" id="w3downloadFileEncryptedMsg" style="font-weight:900;" download="">Download encrypted file</a><br></p>
-<!--<div>decrypt it using the standalone <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BPQ</a></div>-->
+<div>or <a href="" target="_blank" id="w3downloadFileEncryptedMsg" style="font-weight:900;" download="">Download encrypted file</a></div>
+<!--<div>decrypt it using the standalone <a href="https://axew3.com" target="_blank">BPQ</a></div>-->
 </div>
 </div>
 <div class="cCenter" id="hybridDecryptResults" style="display:none;">
-<p>the file was encrypted on</p>
-<p id="mlkemEncrypionDate"></p>
+<div>the file was encrypted on</div>
+<div id="mlkemEncrypionDate"></div>
 <div id="decrypted-verified" class="decrypted-verified"></div>
 </div>
+</div> <!-- #w3mypqWrapDecrypt END -->
+
+<!-- START DECRYPTED RESULTS -->
+<div id="w3-drawer" class="w3mypq-drawer">
+<div class="w3mypq-drawer-top">
+ <div><h2>Decrypted In-Memory Data</h2></div>
+ <div><button onclick="toggleW3Menu()" class="w3mypq-drawer-topClose"><b>X</b></button></div>
+</div>
+
+ <div><button class="w3mypq-trigger" onclick="toggleW3Menu()" title="Preview Decrypted">
+  <svg viewBox="0 0 24 24" width="50" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+    <circle cx="12" cy="12" r="3"></circle>
+  </svg>
+</button>
+</div>
+
+   <div id="preview-wrapper"></div>
+<!-- END <div id="w3-drawer" -->
 </div>
 <!--
-END <div id="w3mypqWrapDecrypt">
-END DECRYPT HTML ML-KEM
 START ENCRYPT HTML ML-KEM
 -->
-</div>
 <div id="w3mypqWrapEncrypt">
 <div id="wrapEncrypt" class="wrapEncrypt">
 <div class="wrap0-cryptDecryptControls">
@@ -144,15 +157,16 @@ START ENCRYPT HTML ML-KEM
 <summary id="pubKeyState">Public key not loaded</summary>
 <div id="pubKeyInfoMLKEM"></div>
 </details>
-<div class="cCenter"><span class="cText">Load ML-DSA Private key</span><br>and sign the encrypted file<br>
-<input class="buttonC" type="file" id="senderMldsaPrivLoad" name="senderMldsaPrivLoad" accept=".txt, text/plain, image/png, image/jpeg">
-<br><span class="mlkem-dsa-NOTloaded" id="priv-mlkem-dsa-state">Private ML-DSA sign key not loaded</span>
-<br><br>
+<div class="cCenter">
+<div><span class="cText">Load ML-DSA Private key</span></div>
+<div>and sign the encrypted file</div>
+<div><input class="buttonC" type="file" id="senderMldsaPrivLoad" name="senderMldsaPrivLoad" accept=".txt, text/plain, image/png, image/jpeg"></div>
+<div><span class="mlkem-dsa-NOTloaded" id="priv-mlkem-dsa-state">Private ML-DSA sign key not loaded</span></div>
 </div>
 </div>
 </div>
 <div id="w3-search-wrapper" style="">
-<label id="w3-recipients-max" class="cCenter">Recipients:</label><input type="text" id="w3-user-search" placeholder="Type name or email..." autocomplete="off" style="width:90%; padding:8px;">
+<div class="cCenter"><label id="w3-recipients-max" class="cCenter">Recipients:</label><input type="text" id="w3-user-search" placeholder="Type name or email..." autocomplete="off" style="width:90%; padding:8px;"></div>
 <div id="w3-search-results" style=""></div>
 <div id="w3-selected-unames" style=""></div>
 <input type="hidden" id="selected-recipients-ids">
@@ -160,11 +174,10 @@ START ENCRYPT HTML ML-KEM
 </div>
 <div class="wrap1-cryptDecryptControls">
 <div class="cCenter">
-<span class="cText">Encrypt file(s)</span><br>
-<input class="buttonC" type="file" id="myFileToBeCryptedMLKEM" name="myFileToBeCryptedMLKEM" multiple>
-<br>
-<span class="cText">Encrypt folder(s)</span><br>
-<input class="buttonC" type="file" id="myFolderToBeCryptedMLKEM" name="myFolderToBeCryptedMLKEM" webkitdirectory>
+<div class="cText">Encrypt file(s)</div>
+<div><input class="buttonC" type="file" id="myFileToBeCryptedMLKEM" name="myFileToBeCryptedMLKEM" multiple></div>
+<div class="cText">Encrypt folder(s)</div>
+<div><input class="buttonC" type="file" id="myFolderToBeCryptedMLKEM" name="myFolderToBeCryptedMLKEM" webkitdirectory></div>
 <div>
 <div id="w3LoaderEncFiles" style="display:none">
 <div class="loader" id="loader2"></div>
@@ -175,7 +188,7 @@ START ENCRYPT HTML ML-KEM
 </div>
 </div>
 <div class="message-control">
-<div class="w3cbold">or type text</div>
+<div>or type text</div>
 <textarea id="w3mlkemEncryptTxtInput" name="message" placeholder="...to be encrypted"></textarea>
 <div>
 <input class="encrypt-button" type="button" value="Encrypt text">
@@ -188,13 +201,15 @@ START ENCRYPT HTML ML-KEM
 <div style="display:inline-block;padding-left:15px;">
 <div class="loader" id="loader" style="display:none"></div>
 </div>
-<br>
+
 <div style="text-align:center">
 <span class="ciphertextSizeExp"><b>Encrypted data size:</b></span> <span class="ciphertext-value"></span>
 </div>
-<br>
+
+
+
 <a href="" target="_blank" id="w3downloadEncryptedMsg" class="cText" style="font-weight:900;display:none;" download="w3mypq_encryptedMsg.txt">Download encrypted file</a>
-<br>
+
 </div>
 </div>
 <!--
@@ -207,39 +222,14 @@ END w3mypqWrapEncrypt
 -->
 </div>
 <div id="w3-overlay" class="w3mypq-overlay" onclick="toggleW3Menu()"></div>
-<!-- START DECRYPTED RESULTS -->
-<div id="w3-drawer" class="w3mypq-drawer">
- <button onclick="toggleW3Menu()" style="background:none; border:none; color:#FFF; font-size:50px; float:right; margin:0;padding:0; cursor:pointer;line-height:-1px">&times;</button>
- <button class="w3mypq-trigger" onclick="toggleW3Menu()" title="Preview Decrypted">
-  <svg viewBox="0 0 24 24" width="50" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-    <circle cx="12" cy="12" r="3"></circle>
-  </svg>
-</button>
-    <h2 style="color:#00d2ff; margin-top:0;">Decrypted content</h2>
-    <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-top:20px;">
-        <h4 style="margin:0 0 10px 0;">Hybrid Engine Active</h4>
-    </div>
-   <div id="preview-wrapper" style="text-align:center; padding:20px;"></div>
-<!-- END <div id="w3-drawer" -->
-</div>
+
     </div>
 </div>
 
 <noscript>
-    <style>
-      .w3noscript-overlay {
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background: white; z-index: 100000; display: flex;
-        align-items: center; justify-content: center; text-align: center;
-      }
-      .w3noscript-box {
-        padding: 50px; border: 5px solid red;
-      }
-    </style>
     <div class="w3noscript-overlay">
       <div class="w3noscript-box">
-        <h1 style="color: red;">JAVASCRIPT REQUIRED</h1>
+        <h1>JAVASCRIPT REQUIRED</h1>
         <h3>The w3mypq encryption tool <strong>cannot work</strong> without JavaScript.</h3>
         <h3>Enable it in your browser settings to continue.</h3>
       </div>

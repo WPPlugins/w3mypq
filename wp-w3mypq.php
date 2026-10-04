@@ -2,8 +2,8 @@
 /**
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
- * Description:  post-quantum, encryption, decryption, ML-KEM - AES-GCM - ML-DSA secure file sharing and keys vault.
- * Version: 3.1.6
+ * Description: Post-quantum encryption, decryption, ML-KEM, AES-GCM, ML-DSA, file sharing, keys vault, and WordPress shield.
+ * Version: 3.2.4
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -34,10 +34,10 @@ if ( !function_exists( 'add_action' ) ) die( 'Hi there.' );
 
 class W3MYPQ_Handler {
 
-    // Properties to replace global defines
     private $plugin_dir;
     private $version = '3';
     private $w3mypq_opt;
+    private $w3mypq_opt_shield;
 
     public function __construct() {
 
@@ -63,7 +63,24 @@ class W3MYPQ_Handler {
 
         add_action( 'send_headers', array( $this, 'w3mypq_inject_defensive_http_headers' ) );
 
-        $this->w3mypq_opt = empty( get_option('w3mypq_options') ) ? array() : get_option('w3mypq_options');
+        $this->w3mypq_opt = (!empty( get_option('w3mypq_options') )) ? get_option('w3mypq_options') : array();
+
+        // Server Shield logic
+
+        // See    Server shield - ONLY - code START    section more below
+
+        add_action('admin_menu', array($this, 'w3mypq_register_server_shield_page'));
+        add_action('admin_footer', array($this, 'w3mypq_inject_admin_shield_modal_assets'));
+
+        $this->w3mypq_opt_shield = (!empty( get_option('w3mypq_server_shield') )) ? get_option('w3mypq_server_shield') : array();
+
+       if ( ! empty($this->w3mypq_opt_shield['shield_active']) ){
+        add_action('plugins_loaded', array($this, 'w3mypq_server_shield_interceptor'), 1);
+        add_action('plugins_loaded', array( $this, 'w3mypq_global_firewall_shield'));
+       }
+
+        // Server shield END
+
     }
 
    function w3mypq_allow_custom_uploads( $mimes ) {
@@ -77,6 +94,7 @@ class W3MYPQ_Handler {
         if ( $this->should_load() ) {
 
             // Enqueue the Noble PQC Compiled library
+            // Same need to be more below on wp_localize_script
             wp_enqueue_script(
                 'noble-pq-final',
                 //W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.6.1.js',
@@ -99,8 +117,6 @@ class W3MYPQ_Handler {
             // Gather all the data we previously had in the header block
             $page_id = get_queried_object_id();
             $sender_pub_mldsa = '';
-            // Get w3myPQ options
-            $w3mypq_options = get_option( 'w3mypq_options' );
 
         if ( !empty( $this->w3mypq_opt['var_download_name']) && !empty( $this->w3mypq_opt['var_key_name']) )
         {
@@ -113,7 +129,7 @@ class W3MYPQ_Handler {
          }
 
            // Calculate dynamic remaining daily bytes allocation
-            $daily_quota_mb = isset( $w3mypq_options['daily_quota'] ) ? absint( $w3mypq_options['daily_quota'] ) : 100;
+            $daily_quota_mb = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 100;
             $quota_bytes_limit = $daily_quota_mb * 1024 * 1024;
 
             $current_user = wp_get_current_user();
@@ -132,9 +148,9 @@ class W3MYPQ_Handler {
             $public_key_mlkem = get_user_meta( $current_user->ID, 'w3mypq_public_mlkem', true );
             $public_key_mldsa = get_user_meta( $current_user->ID, 'w3mypq_public_mldsa', true );
 
-            $custom_max_mb = isset( $w3mypq_options['max_upload_size'] ) ? absint( $w3mypq_options['max_upload_size'] ) : 0;
+            $custom_max_mb = isset( $this->w3mypq_opt['max_upload_size'] ) ? absint( $this->w3mypq_opt['max_upload_size'] ) : 0;
             $max_vault_file_bytes = ( $custom_max_mb > 0 ) ? ( $custom_max_mb * 1024 * 1024 ) : $limit;
-            $max_allowed_recipients = isset( $w3mypq_options['max_recipients'] ) ? absint( $w3mypq_options['max_recipients'] ) : 10;
+            $max_allowed_recipients = isset( $this->w3mypq_opt['max_recipients'] ) ? absint( $this->w3mypq_opt['max_recipients'] ) : 10;
 
             $time_remaining_seconds = 0;
             if ( (int)$current_user->ID > 0 ) {
@@ -144,12 +160,12 @@ class W3MYPQ_Handler {
                 }
             }
 
-           $var_download = isset($w3mypq_options['var_download_name']) && !empty($w3mypq_options['var_download_name'])
-           ? $w3mypq_options['var_download_name']
+           $var_download = isset($this->w3mypq_opt['var_download_name']) && !empty($this->w3mypq_opt['var_download_name'])
+           ? $this->w3mypq_opt['var_download_name']
            : 'w3download';
 
-           $var_key = isset($w3mypq_options['var_key_name']) && !empty($w3mypq_options['var_key_name'])
-           ? $w3mypq_options['var_key_name']
+           $var_key = isset($this->w3mypq_opt['var_key_name']) && !empty($this->w3mypq_opt['var_key_name'])
+           ? $this->w3mypq_opt['var_key_name']
            : 'key';
 
             // Package and localize the config object onto the core script.
@@ -243,9 +259,9 @@ function w3mypq_enqueue_style() {
     $path = $upload_dir['basedir'] . '/w3mypq_vault/';
 
     if ( is_dir($path) ) {
-      $options = get_option( 'w3mypq_options' );
+
        // Isolate the retention hours setting (fall back to 48 hours if empty)
-      $retention_hours = isset( $options['file_retention'] ) ? absint( $options['file_retention'] ) : 48;
+      $retention_hours = isset( $this->w3mypq_opt['file_retention'] ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
       $expiration_threshold = $retention_hours * HOUR_IN_SECONDS;
 
         foreach ( glob("$path/*.txt") as $file ) {
@@ -258,9 +274,10 @@ function w3mypq_enqueue_style() {
     }
   }
 
-    /**
-     * Shortcode to return the body content
-     */
+ /*
+ * Shortcode to return the body content
+ */
+
 public function w3mypq_getBody_short() {
 
   if ( $this->should_load() ) {
@@ -268,8 +285,7 @@ public function w3mypq_getBody_short() {
    $custom_plugin_dir = WP_PLUGIN_DIR . '/w3mypq-custom/w3mypq_body.html';
    $default_file = W3MYPQ_PLUGIN_DIR . 'w3mypq_body.html';
 
-   $options = get_option( 'w3mypq_options' );
-   $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
+   $allowed_roles = isset( $this->w3mypq_opt['allowed_roles'] ) && is_array( $this->w3mypq_opt['allowed_roles'] ) ? $this->w3mypq_opt['allowed_roles'] : array( 'administrator' );
 
         $current_user = wp_get_current_user();
 
@@ -353,8 +369,8 @@ register_rest_route( 'w3mypq/v1', '/store-file', array(
         }
 
          // --- Restrictive Gatekeeper Check ---
-        $options       = get_option( 'w3mypq_options' );
-        $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array( 'administrator' );
+
+        $allowed_roles = isset( $this->w3mypq_opt['allowed_roles'] ) && is_array( $this->w3mypq_opt['allowed_roles'] ) ? $this->w3mypq_opt['allowed_roles'] : array( 'administrator' );
         $current_user  = wp_get_current_user();
         $user_roles    = (array) $current_user->roles;
 
@@ -442,7 +458,8 @@ register_rest_route('w3mypq/v1', '/get-sender-key', array(
 ));
 
 
-  // Endpoint for BPQ (BennyPQ)
+  // Endpoint for BPQ (BennyPQ) START
+
   // NOTE: '__return_true' is used intentionally
   // Cryptographic (ML-DSA sign) challenge validation instead of WordPress login states.
 register_rest_route('w3mypq/v1', '/share-payload', array(
@@ -469,7 +486,6 @@ register_rest_route('w3mypq/v1', '/share-payload', array(
 ));
 
 }
-
 
 public function w3mypq_rest_get_sender_key(WP_REST_Request $request) {
     $sender_identifier = sanitize_text_field($request->get_param('sender'));
@@ -511,6 +527,13 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
     $file_params = $request->get_file_params();
     $metadata_json = $request->get_param('metadata');
     $chunk_index = intval($request->get_param('chunk_index'));
+
+
+    // If the administrative storage endpoint is left blank, kill the transmission process instantly
+    // The endpoint is closed and the feature NOT active
+    if (empty($this->w3mypq_opt['vault_url'])) {
+        return new WP_Error('configuration_error', 'Upload process terminated: The system administrator has not configured a valid vault URL routing base.', array('status' => 500));
+    }
 
     if (empty($file_params['ciphered_payload']) || empty($metadata_json)) {
         return new WP_Error('missing_data', 'Missing multi-part data.', array('status' => 400));
@@ -557,6 +580,14 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         ), 401);
     }
 
+      require_once ABSPATH . 'wp-admin/includes/file.php';
+
+      if ( ! WP_Filesystem() ) {
+       return new WP_Error( 'fs_error', __( 'Filesystem error initializing subsystems.', 'w3mypq' ), array( 'status' => 500 ) );
+      }
+
+       global $wp_filesystem;
+
     // --- DAILY UPLOAD QUOTA RESTRICTION CHECK ---
     $daily_quota = isset($this->w3mypq_opt['daily_quota'])
         ? absint($this->w3mypq_opt['daily_quota']) * 1024 * 1024
@@ -568,12 +599,35 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         $current_quota = intval(get_transient($transient_key));
 
         if (($current_quota + $incoming_size) > $daily_quota) {
+
+         $upload_dir = wp_upload_dir();
+         $user_salt = md5($sender_login);
+         $temp_assembly_dir = $upload_dir['basedir'] . '/w3mypq_staging/bpq_' . $user_salt . '_' . sanitize_file_name($upload_id) . '/';
+
+          $wp_filesystem->delete( $temp_assembly_dir, true );
+
             return new WP_REST_Response(array(
                 'status'  => 'error',
                 'message' => 'Security Abort: You have exceeded your daily upload quota.'
             ), 403);
         }
         set_transient($transient_key, $current_quota + $incoming_size, DAY_IN_SECONDS);
+    }
+
+    // Dynamic Transient Session Key Structure for Security Validation
+    $w3_session_key = 'w3_bpq_session_' . md5($user->ID . '_' . $upload_id);
+
+    // Enforce active session validation for chunks higher than zero
+    if ($chunk_index > 0) {
+        $provided_token = isset($metadata['w3_session_token']) ? sanitize_text_field($metadata['w3_session_token']) : '';
+        $stored_token = get_transient($w3_session_key);
+
+        if (empty($stored_token) || $stored_token !== $provided_token) {
+            return new WP_REST_Response(array(
+                'status'  => 'error',
+                'message' => 'Security Abort: Invalid or expired upload tracking session.'
+            ), 403);
+        }
     }
 
     // --- ZERO-KNOWLEDGE ML-DSA HANDSHAKE VERIFICATION ---
@@ -614,13 +668,20 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
             $pub_bytes = hex2bin($cleaned_pubkey_hex);
 
             $is_handshake_authentic = \ParagonIE\PQCrypto\Compat::mldsa87_verify($pub_bytes, $sig_bytes, $msg_bytes);
+
             if (!$is_handshake_authentic) {
                 return new WP_REST_Response(array(
                     'status'  => 'error',
                     'message' => 'Cryptographic Abort: ML-DSA signature check failed.'
                 ), 401);
             }
+
             delete_transient($transient_chal_key);
+
+            // Establish and store a secure upload tracking token upon successful verification
+            $w3_session_token = wp_generate_password(32, false);
+            set_transient($w3_session_key, $w3_session_token, 1 * HOUR_IN_SECONDS);
+
         } catch (\Throwable $cryptoException) {
             return new WP_REST_Response(array(
                 'status'  => 'error',
@@ -645,6 +706,9 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
     $chunk_target_destination = $temp_assembly_dir . 'part_' . $chunk_index . '.tmp';
 
     if (!move_uploaded_file($uploaded_chunk['tmp_name'], $chunk_target_destination)) {
+
+        $wp_filesystem->delete( $temp_assembly_dir, true );
+        delete_transient($w3_session_key);
          return new WP_Error('write_failure', 'Chunk tracking storage drop.', array('status' => 500));
     }
     if ($chunk_index === ($total_chunks - 1)) {
@@ -680,7 +744,10 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
             }
         }
         fclose($master_output_stream);
-        @rmdir($temp_assembly_dir);
+        $wp_filesystem->delete( $temp_assembly_dir, true );
+
+        // Terminate the transient session to protect against future replay attempts
+        delete_transient($w3_session_key);
 
         $resolved_recipient_ids = array();
         $unresolved_warnings = array();
@@ -745,12 +812,13 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         ), 200);
     }
 
+    $current_tracking_token = get_transient($w3_session_key);
     return new WP_REST_Response(array(
-        'status'  => 'chunk_saved',
-        'message' => "Segment block index position {$chunk_index} captured safely."
+        'status'           => 'chunk_saved',
+        'message'          => "Segment block index position {$chunk_index} captured safely.",
+        'w3_session_token' => $current_tracking_token
     ), 200);
 }
-
 
 
 // ------------ END ABOUT BPQ GATEWAY
@@ -1203,8 +1271,8 @@ public function handle_encrypted_upload( $request ) {
             }
             // --- END CONSOLIDATED STORAGE TRACKING LOG ---
 
-            // Is $w3mypq_options data mapping array is valid before checking the index? Fallback to 48
-            $retention_hours = ( isset( $this->w3mypq_opt['file_retention'] ) && ! empty( $this->w3mypq_opt['file_retention'] ) ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
+            // Is $this->w3mypq_opt data mapping array is valid before checking the index? Fallback to 48
+            $retention_hours = ( ! empty( $this->w3mypq_opt['file_retention'] ) ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
             $expiration_seconds = $retention_hours * HOUR_IN_SECONDS;
 
             // Replaced update_option with dynamic transient key (36 characters total length)
@@ -1278,7 +1346,7 @@ public function get_wp_users( $request ) {
     }
 
     // Fetch user preferences, falling back safely to 10 if empty
-    $max_allowed_recipients = isset( $this->w3mypq_opt['max_recipients'] ) ? absint( $this->w3mypq_opt['max_recipients'] ) : 10;
+    $max_allowed_recipients = (! empty( $this->w3mypq_opt['max_recipients'] ) ) ? absint( $this->w3mypq_opt['max_recipients'] ) : 10;
 
     if ( count( $uidsAry ) > $max_allowed_recipients ) {
         $uidsAry = array_slice( $uidsAry, 0, $max_allowed_recipients );
@@ -1513,7 +1581,7 @@ public function get_wp_users( $request ) {
             $is_plugin_rest_route = ( defined( 'REST_REQUEST' ) && REST_REQUEST && isset( $_SERVER['REQUEST_URI'] ) && false !== strpos( $_SERVER['REQUEST_URI'], 'w3mypq/v1' ) );
 
             if ( $this->should_load() || $is_plugin_rest_route ) {
-            	
+
             // Stripping external emoji CDN vectors
              remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
              remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
@@ -1560,16 +1628,15 @@ public function get_wp_users( $request ) {
      * Render Fields
      */
     public function w3mypq_max_upload_size_render() {
-        $options = get_option( 'w3mypq_options' );
-        $val = isset( $options['max_upload_size'] ) ? $options['max_upload_size'] : '10';
+        $val = isset( $this->w3mypq_opt['max_upload_size'] ) ? $this->w3mypq_opt['max_upload_size'] : '10';
 
         echo '<input type="number" name="w3mypq_options[max_upload_size]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'Specify the maximum allowable encrypted file size in Megabytes (MB) that will be stored on the server.', 'w3mypq' ) . '</span>';
     }
 
     public function w3mypq_allowed_roles_render() {
-        $options = get_option( 'w3mypq_options' );
-        $allowed_roles = isset( $options['allowed_roles'] ) && is_array( $options['allowed_roles'] ) ? $options['allowed_roles'] : array();
+
+        $allowed_roles = isset( $this->w3mypq_opt['allowed_roles'] ) && is_array( $this->w3mypq_opt['allowed_roles'] ) ? $this->w3mypq_opt['allowed_roles'] : array();
 
         // Get all available WordPress roles
         $wp_roles = wp_roles()->get_names();
@@ -1657,6 +1724,16 @@ public function get_wp_users( $request ) {
             }
         }
 
+        if (isset($input['shield_admin_profile'])) {
+
+          $sanitized['shield_admin_profile'] = intval($input['shield_admin_profile']);
+        }
+
+        if (isset($input['shield_admin_profile_all_users'])) {
+
+          $sanitized['shield_admin_profile_all_users'] = intval($input['shield_admin_profile_all_users']);
+        }
+
 
         return $sanitized;
     }
@@ -1707,14 +1784,14 @@ public function get_wp_users( $request ) {
                     <input type="hidden" name="action" value="w3mypq_execute_vault_purge" />
                     <?php wp_nonce_field( 'w3mypq_purge_action_nonce', 'w3_purge_nonce' ); ?>
 
-                    <!-- ?? ACTION BUTTON 1: PURGE STORAGE FILES & DAILY QUOTAS ONLY (SAFE FOR KEYS) -->
+                    <!-- ACTION BUTTON 1: PURGE STORAGE FILES & DAILY QUOTAS ONLY (SAFE FOR KEYS) -->
                     <div style="margin-bottom: 25px; padding: 12px; background: #f6f7f7; border-left: 4px solid #3b82f6;">
                         <p style="margin: 0 0 10px 0; font-weight: 600;"><?php esc_html_e( 'Clean Storage Vault & Reset Quotas', 'w3mypq' ); ?></p>
                         <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all uploaded files, temporary staging files, download tracking codes, and resets user daily upload quota limits. Users keys are untouched.', 'w3mypq' ); ?></p>
                         <input type="submit" name="w3_purge_scope_files_only" class="button button-secondary" value="<?php esc_attr_e( 'Delete Files & Reset Quotas Only', 'w3mypq' ); ?>" onclick="return confirm('<?php esc_attr_e( 'Are you sure you want to clear all storage files and quota counters? Users public keys will be saved.', 'w3mypq' ); ?>');" />
                     </div>
 
-                    <!-- ?? ACTION BUTTON 2: FULL RESET (WIPES EVERYTHING INCLUDING KEYS) -->
+                    <!-- ACTION BUTTON 2: FULL RESET (WIPES EVERYTHING INCLUDING KEYS) -->
                     <div style="padding: 12px; background: #fff5f5; border-left: 4px solid #d63638;">
                         <p style="margin: 0 0 10px 0; font-weight: 600; color: #d63638;"><?php esc_html_e( 'Total Reset (Wipe Everything)', 'w3mypq' ); ?></p>
                         <p class="description" style="margin: 0 0 10px 0;"><?php esc_html_e( 'Deletes all files, clears quotas, and permanently drops all stored public cryptographic keys (ML-KEM & ML-DSA) from user profiles.', 'w3mypq' ); ?></p>
@@ -1729,25 +1806,25 @@ public function get_wp_users( $request ) {
 
 
     public function w3mypq_file_retention_render() {
-        $options = get_option( 'w3mypq_options' );
-        $val = isset( $options['file_retention'] ) ? absint( $options['file_retention'] ) : '48';
+
+        $val = isset( $this->w3mypq_opt['file_retention'] ) ? absint( $this->w3mypq_opt['file_retention'] ) : '48';
 
         echo '<input type="number" name="w3mypq_options[file_retention]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'How many hours encrypted files should be kept before the daily cron task purges them completely from the server.', 'w3mypq' ) . '</span>';
     }
 
     public function w3mypq_max_recipients_render() {
-        $options = get_option( 'w3mypq_options' );
-        $val = isset( $options['max_recipients'] ) ? absint( $options['max_recipients'] ) : '10';
+
+        $val = isset( $this->w3mypq_opt['max_recipients'] ) ? absint( $this->w3mypq_opt['max_recipients'] ) : '10';
 
         echo '<input type="number" name="w3mypq_options[max_recipients]" value="' . esc_attr( $val ) . '" min="1" max="100" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'Maximum allowable recipients per encrypted file entry to protect server email queues.', 'w3mypq' ) . '</span>';
     }
 
     public function w3mypq_daily_quota_render() {
-        $options = get_option( 'w3mypq_options' );
+
         // Default to a safe baseline allocation footprint parameter fallback of 100MB
-        $val = isset( $options['daily_quota'] ) ? absint( $options['daily_quota'] ) : 100;
+        $val = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 100;
 
         echo '<input type="number" name="w3mypq_options[daily_quota]" value="' . esc_attr( $val ) . '" min="1" step="1" class="small-text" /> ';
         echo '<span class="description">' . esc_html__( 'Max total MB an authenticated user can upload per 24 hours.', 'w3mypq' ) . '</span>';
@@ -1810,11 +1887,11 @@ public function get_wp_users( $request ) {
     }
 
     public function w3mypq_vault_url_render() {
-      $options = get_option( 'w3mypq_options' );
       // Fall back to home_url() if the option has not been configured yet
-      $val = isset( $options['vault_url'] ) ? esc_url( $options['vault_url'] ) : home_url( '/' );
+      $val = isset( $this->w3mypq_opt['vault_url'] ) ? esc_url( $this->w3mypq_opt['vault_url'] ) : home_url( '/' );
 
       echo '<input type="url" name="w3mypq_options[vault_url]" value="' . esc_attr( $val ) . '" class="regular-text code" placeholder="https://example.com/my_page/" /> ';
+      echo '<p class="description">' . __( 'Note: <b>Leave this setting blank to disable the BPQ endpoint.</b>', 'w3mypq' ) . '</p>';
       echo '<p class="description">' . __( 'Note: Setting this value is mandatory if you and your users are utilizing the <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BPQ standalone as HTML client</a> to share ghost files.', 'w3mypq' ) . '</p>';
       echo '<p class="description">' . __( 'Specify the exact, absolute URL of the page where you deployed the <b>[w3mypq_short]</b> shortcode.', 'w3mypq' ) . '</p>';
       echo '<p class="description">' . __( 'This URL will be used to structure all email download links. Ex: https://mysite.com/sample-page/', 'w3mypq' ) . '</p>';
@@ -1924,7 +2001,769 @@ public function get_wp_users( $request ) {
         return $formatted_size;
     }
 
+
+/*************
+
+ ----------- Server shield - ONLY - code START
+
+*************/
+
+
+// Registers the separate "w3myPQ Server Shield" options page under Settings
+
+public function w3mypq_register_server_shield_page() {
+    add_submenu_page(
+        'options-general.php',                    // Parent menu slug (Settings)
+        __('w3myPQ Server Shield', 'w3mypq'),     // Page Title
+        __('w3myPQ Server Shield', 'w3mypq'),     // Menu Title
+        'manage_options',                         // Admin capability requirement
+        'w3mypq-server-shield',                   // Page URL slug
+        array($this, 'w3mypq_render_shield_page') // Render method callback
+    );
 }
+
+/**
+ * Renders the configuration UI for the Server Shield Panel
+ */
+public function w3mypq_render_shield_page() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+
+    // Process option saves exclusively to our dedicated option row
+    if (isset($_POST['w3mypq_save_shield_settings']) && check_admin_referer('w3mypq_shield_nonce_action', 'w3mypq_shield_nonce')) {
+        $this->w3mypq_opt_shield['shield_active']        = isset($_POST['shield_active']) ? 1 : 0;
+        $this->w3mypq_opt_shield['shield_public_key']    = isset($_POST['shield_public_key']) ? sanitize_textarea_field(preg_replace('/[^a-fA-F0-9]/', '', $_POST['shield_public_key'])) : '';
+        $this->w3mypq_opt_shield['shield_admin_profile'] = isset($_POST['shield_admin_profile']) ? 1 : 0;
+        $this->w3mypq_opt_shield['shield_admin_profile_all_users'] = isset($_POST['shield_admin_profile_all_users']) ? 1 : 0;
+
+
+        // Save using the isolated database token key row
+        update_option('w3mypq_server_shield', $this->w3mypq_opt_shield);
+        echo '<div class="updated"><p>' . __('Server Shield core infrastructure settings securely locked in isolated vault.', 'w3mypq') . '</p></div>';
+    }
+
+    $shield_enabled = !empty($this->w3mypq_opt_shield['shield_active']) ? $this->w3mypq_opt_shield['shield_active'] : 0;
+    $stored_public  = !empty($this->w3mypq_opt_shield['shield_public_key']) ? $this->w3mypq_opt_shield['shield_public_key'] : '';
+    $challenge_text = !empty($this->w3mypq_opt_shield['shield_challenge']) ? $this->w3mypq_opt_shield['shield_challenge'] : '';
+
+    // Generate an immutable static challenge anchor if it doesn't exist inside the isolated scope yet
+    if (empty($challenge_text)) {
+        $challenge_text = wp_generate_password(32, false);
+        $this->w3mypq_opt_shield['shield_challenge'] = $challenge_text;
+        update_option('w3mypq_server_shield', $this->w3mypq_opt_shield);
+    }
+    ?>
+    <div class="wrap" style="max-width: 800px; margin-top: 20px;">
+        <h1>&#128737;&#65039; <?php _e('w3myPQ Ghost Rider', 'w3mypq'); ?></h1>
+        <h2><?php _e('Server Shield Panel', 'w3mypq'); ?></h1>
+        <p class="description">
+            <?php _e('Deploys client-side, on-the-fly ML-DSA signature handshakes to insulate your host disk from unauthorized modifications, template writes, or core exploits.<br>This is an <b>experimental</b><br>but effective use of post-quantum cryptographic libraries that perform handshakes before allowing critical server operations.<br><b>Test all active WordPress plugin features after enabling this option.</b>', 'w3mypq'); ?>
+        </p>
+
+        <form method="POST" action="">
+            <?php wp_nonce_field('w3mypq_shield_nonce_action', 'w3mypq_shield_nonce'); ?>
+
+            <table class="form-table" role="presentation">
+                <tbody>
+                    <tr>
+                        <th scope="row"><label for="shield_active"><?php _e('Enable PQ Challenge Guard', 'w3mypq'); ?></label></th>
+                        <td>
+                            <input type="checkbox" id="shield_active" name="shield_active" value="1" <?php checked($shield_enabled, 1); ?>>
+                            <p class="description"><?php _e('Active cryptographic path interception across sensitive core update loops.', 'w3mypq'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label><?php _e('Permanent Challenge Base', 'w3mypq'); ?></label></th>
+                        <td>
+                            <code style="padding: 6px 10px; background: #e0e7ff; color: #312e81; border-radius: 4px; font-weight: 600; display: inline-block; font-family: monospace; font-size: 13px;"><?php echo esc_html($challenge_text); ?></code>
+                            <p class="description"><?php _e('This internal fixed string will be fed into the frontend signature loop to verify keys.', 'w3mypq'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="shield_public_key"><?php _e('ML-DSA Public Anchor (HEX)', 'w3mypq'); ?></label></th>
+                        <td>
+                            <textarea id="shield_public_key" name="shield_public_key" rows="6" class="large-text code" placeholder="<?php _e('Paste the shared public ML-DSA hex string here...', 'w3mypq'); ?>"><?php echo esc_textarea($stored_public); ?></textarea>
+                            <p class="description"><?php _e('The <b>ML-DSA Public Key</b> anchor (generated using w3myPQ or BPQ (\'Get keys\' screen) for this scope and pasted here without boundaries) is used explicitly by admins for validation routines. <br><b>Important:</b> Note that authorizing tasks will require providing the corresponding ML-DSA Private Key. Consequently, admins must possess this Private Key or disable the tool before operating within the WordPress admin dashboard.<br>You can disable this until you are operating as an admin, then re-enable it when you are no longer performing WordPress admin update tasks or manual installations.', 'w3mypq'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><label for="shield_admin_profile"><?php _e('Protect Admin Profiles', 'w3mypq'); ?></label></th>
+                       <td>
+                        <p class="description"><input type="checkbox" id="shield_admin_profile" name="shield_admin_profile" value="1" <?php checked(!empty($this->w3mypq_opt_shield['shield_admin_profile']), 1); ?>><?php _e(' Require an ML-DSA challenge when updating user\'s profiles (profile.php or user-edit.php). <b>Note that if this option is not enabled</b>, the \'ML-DSA challenge when updating profile for all users\' will not be triggered, even if it is active.', 'w3mypq'); ?></p>
+                        <p class="description"><input type="checkbox" id="shield_admin_profile_all_users" name="shield_admin_profile_all_users" value="1" <?php checked(!empty($this->w3mypq_opt_shield['shield_admin_profile_all_users']), 1); ?>><?php _e('Require an ML-DSA challenge when updating profile for all users.', 'w3mypq'); ?></p>
+                       </td>
+                   </tr>
+
+                </tbody>
+            </table>
+
+            <?php submit_button(__('Lock Shield Configuration', 'w3mypq'), 'primary', 'w3mypq_save_shield_settings'); ?>
+        </form>
+    </div>
+    <?php
+}
+
+private function w3mypq_verify_shield_private_key() {
+    if (!isset($_POST['w3mypq_shield_signature']) || empty($_POST['w3mypq_shield_signature'])) {
+        return false;
+    }
+
+    // SHORT-LIVED BYPASS WINDOW: Check if the administrator authorized an action within the last 5 seconds
+
+    $last_auth_time = isset($this->w3mypq_opt_shield['last_auth_timestamp']) ? intval($this->w3mypq_opt_shield['last_auth_timestamp']) : 0;
+
+    // If the time diff is less than 5 seconds, let the concurrent AJAX chain pass automatically!
+    if (time() - $last_auth_time <= 5) {
+        return true;
+    }
+
+    $stored_public_key = isset($this->w3mypq_opt_shield['shield_public_key']) ? $this->w3mypq_opt_shield['shield_public_key'] : '';
+    $challenge_text    = isset($this->w3mypq_opt_shield['shield_challenge']) ? $this->w3mypq_opt_shield['shield_challenge'] : '';
+
+    if (empty($stored_public_key) || empty($challenge_text)) {
+        error_log("w3myPQ Shield Setup Failure: Missing public key anchor or challenge base.");
+        return false;
+    }
+
+    $incoming_signature = sanitize_text_field($_POST['w3mypq_shield_signature']);
+
+    try {
+        $clean_pub_hex = trim(preg_replace('/[^a-fA-F0-9]/', '', $stored_public_key));
+        $clean_sig_hex = trim(preg_replace('/[^a-fA-F0-9]/', '', $incoming_signature));
+
+        if (strlen($clean_sig_hex) > 9254) {
+            $clean_sig_hex = substr($clean_sig_hex, 0, 9254);
+        }
+
+        $bin_public_key = hex2bin($clean_pub_hex);
+        $bin_signature  = hex2bin($clean_sig_hex);
+
+        if (!$bin_public_key || !$bin_signature) {
+            error_log("w3myPQ Shield Data Error: Hexadecimal binary parsing failed.");
+            return false;
+        }
+
+        $signature_context = "w3mypq-shield-sig-v1";
+
+        $is_valid = \ParagonIE\PQCrypto\Compat::mldsa87_verify(
+            $bin_public_key,
+            $bin_signature,
+            $challenge_text,
+            $signature_context
+        );
+
+        if ($is_valid) {
+            // RECORD SUCCESS TIMESTAMP: Saves the exact microtime to authorize concurrent sequential AJAX hooks
+            $this->w3mypq_opt_shield['last_auth_timestamp'] = time();
+
+            // Rotate the server challenge immediately to break replay exploits
+            $this->w3mypq_opt_shield['shield_challenge'] = wp_generate_password(32, false);
+            update_option('w3mypq_server_shield', $this->w3mypq_opt_shield);
+            return true;
+        } else {
+            error_log("w3myPQ Shield Handshake Denied: Post-quantum validation failed.");
+        }
+
+    } catch (\Exception $e) {
+        error_log("w3myPQ Shield Cryptographic Exception: " . $e->getMessage());
+        return false;
+    }
+
+    return false;
+}
+
+/**
+ * Evaluates whether the incoming server request matches a protected
+ * high-security action that requires an administrative ML-DSA signature.
+ *
+ * @return bool True if the action must be intercepted by the shield overlay, false otherwise.
+ */
+
+private function w3mypq_is_action_protected() {
+
+    if ( !is_admin() OR empty($this->w3mypq_opt_shield['shield_admin_profile']) ) {
+        return false;
+    }
+
+    if ( isset( $_REQUEST['pagename'] ) || isset( $_REQUEST['page'] ) ) {
+     $target_param = $_REQUEST['pagename'] ?? $_REQUEST['page'];
+      if ( is_string( $target_param ) && ( strpos( $target_param, '../' ) !== false || strpos( $target_param, '..\\' ) !== false ) ) {
+        // Immediate termination on any path traversal syntax attempt
+        wp_die( 'Security Abort: Malicious request trajectory detected.', '', array( 'response' => 403 ) );
+      }
+     }
+
+    $current_action = '';
+    if (isset($_REQUEST['action'])) {
+        $current_action = sanitize_text_field($_REQUEST['action']);
+    } elseif (isset($_GET['action'])) {
+        $current_action = sanitize_text_field($_GET['action']);
+    } elseif (isset($_POST['action'])) {
+        $current_action = sanitize_text_field($_POST['action']);
+    }
+
+    // SECURITY ARRAYS
+    $protected_targets = array(
+        // Core Maintenance Loops
+        'update-core',
+        'do-core-upgrade',
+
+        // Plugin Actions
+        'install-plugin',
+        'upload-plugin',
+        'upgrade-plugin',
+        'update-plugin',    // AJAX variant target handle
+        'activate-plugin',
+        'deactivate-plugin',
+        'delete-plugin',
+
+        // Theme Actions
+        'install-theme',
+        'upload-theme',
+        'upgrade-theme',
+        'update-theme', // background theme updates
+        'switch-theme',
+        'delete-theme',
+
+        // Direct Code Modifications
+        'edit-theme-plugin',
+        'update-file',
+
+        // Core Settings Manipulations
+        'update',
+        'options',
+    );
+
+    // Shield on profile update for common users and admins
+     if ( 'update' === $current_action && isset( $GLOBALS['pagenow'] ) )
+     {
+         $current_page = $GLOBALS['pagenow'];
+          if ( 'profile.php' === $current_page || 'user-edit.php' === $current_page ) {
+
+
+            $target_user_id = isset( $_REQUEST['user_id'] ) ? absint( $_REQUEST['user_id'] ) : get_current_user_id();
+            $target_user_object = get_user_by( 'ID', $target_user_id );
+            $current_primary_role = ! empty( $target_user_roles ) ? $target_user_roles[0] : '';
+
+            if ( $target_user_object ) {
+                $target_user_roles = (array) $target_user_object->roles;
+
+                // Force the shield ONLY if the profile being updated is an Administrator
+                if ( in_array( 'administrator', $target_user_roles, true ) ) {
+                    return true;
+                }
+
+                if ( ! empty( $incoming_new_role ) && $incoming_new_role !== $current_primary_role ) {
+                  // Force the post-quantum signature challenge if changing role
+                    return true;
+                }
+            }
+
+            if ( ! empty($this->w3mypq_opt_shield['shield_admin_profile_all_users']) OR current_user_can( 'manage_options' ) && ! empty($this->w3mypq_opt_shield['shield_admin_profile']) ) {
+              return true;
+            }
+
+            return false; // Bypass the shield challenge loop for common (or all) profile updates
+          }
+     }
+
+    if (in_array($current_action, $protected_targets)) {
+        return true;
+    }
+
+    // STST SYSTEM LOCKDOWN: Deep AJAX packet intercept checks
+    if (defined('DOING_AJAX') && DOING_AJAX) {
+        $protected_ajax_actions = array(
+            'update-plugin',
+            'update-theme',     // Catches background AJAX asset execution routines
+            'activate-plugin',
+            'edit-theme-plugin',
+            'upload-plugin',
+            'upload-theme'
+        );
+        if (in_array($current_action, $protected_ajax_actions)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+/**
+ * Injects our dedicated dashboard AJAX firewall monitor hooks
+ * into all administrative workspace footers seamlessly.
+ */
+public function w3mypq_inject_admin_shield_modal_assets() {
+    if (!is_admin()) return;
+
+  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+    return;
+  }
+
+    $challenge_text = isset($this->w3mypq_opt_shield['shield_challenge']) ? $this->w3mypq_opt_shield['shield_challenge'] : '';
+    ?>
+    <!-- Post-Quantum Modal Core Overlay Layer -->
+    <div id="w3_shield_modal_overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(11,15,25,0.9); z-index:999999; justify-content:center; align-items:center; padding:20px; box-sizing:border-box;">
+        <div style="max-width:540px; width:100%; background:#111827; padding:40px; border-radius:12px; border:1px solid #1f2937; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); text-align:center; color:#f1f5f9; font-family:-apple-system,BlinkMacSystemFont,sans-serif;">
+            <div style="font-size:48px; margin-bottom:20px;">&#128737;&#65039;</div>
+            <h2 style="color:#38bdf8; font-size:24px; margin-top:0; font-weight:600;">w3myPQ Shield: Async Lock</h2>
+            <p style="color:#9ca3af; font-size:14px; line-height:1.6; margin-bottom:25px;">A background administrative task update has been intercepted. Load your local Server Shield Private ML-DSA Key file to authorize this operation.</p>
+            <div id="modal_dropzone" style="border:2px dashed #374151; padding:25px; border-radius:8px; background:#1f2937; cursor:pointer; margin-bottom:20px;">
+                <span id="modal_dropzone_text">&#128466;&#65039; Click or Drag to Load Private ML-DSA Key File</span>
+                <input type="file" id="modal_file_input" style="display:none;" accept=".key,.txt">
+            </div>
+            <div id="modal_crypto_status" style="font-size:13px; color:#38bdf8; margin-bottom:15px; display:none; padding:10px; background:#1e293b; border-radius:6px; font-weight:600;"></div>
+            <button id="modal_submit_btn" style="background:#0284c7; color:#ffffff; border:none; padding:14px 24px; border-radius:6px; font-weight:600; font-size:14px; cursor:pointer; width:100%; display:none; transition:background 0.2s;">Confirm Identity & Complete Update</button>
+            <button onclick="document.getElementById('w3_shield_modal_overlay').style.display='none';" style="background:transparent; color:#9ca3af; border:none; margin-top:15px; font-size:12px; cursor:pointer; text-decoration:underline;">Cancel Operation</button>
+        </div>
+    </div>
+
+    <script>
+    var w3ActiveChallengeSeed = "<?php echo esc_js($challenge_text); ?>";
+    var w3CachedWpAjaxTask = null; // THE CACHE: Stores original WordPress AJAX runtime contexts
+
+    (function() {
+        // Wait gracefully for the native WordPress lifecycle libraries to load completely
+        window.addEventListener('load', function() {
+            if (typeof wp !== 'undefined' && wp.updates && wp.updates.ajax) {
+
+                // HOOK NATIVE INSTANCE: Cache the original WordPress library execution handle
+                var originalWpUpdatesAjax = wp.updates.ajax;
+
+                wp.updates.ajax = function(action, data) {
+                    data = data || {};
+
+                    // If our signature vector is already injected inside the data packet payload, bypass intercept rules
+                    if (data.w3mypq_shield_signature) {
+                        return originalWpUpdatesAjax.apply(this, arguments);
+                    }
+
+                    console.log('Post-Quantum Shield: intercepted native action:', action);
+
+                    // Cache the original method parameters precisely so we can resume later
+                    w3CachedWpAjaxTask = {
+                        context: this,
+                        args: arguments,
+                        dataPayload: data
+                    };
+
+                    // Trigger our interactive post-quantum modal overlay display cleanly
+                    w3TriggerShieldModal(w3ActiveChallengeSeed);
+
+                    // CONNECTION LOST ERROR: Return a pending jQuery Deferred object.
+                    // Pauses the WordPress UI state tracking without throwing connection errors
+                    if (typeof jQuery !== 'undefined' && jQuery.Deferred) {
+                        return jQuery.Deferred();
+                    }
+                    return null;
+                };
+                console.log('w3myPQ Shield: WordPress Native updates.ajax pipeline wrapped successfully.');
+            }
+        });
+    })();
+
+    function w3TriggerShieldModal(challengeToken) {
+        var overlay = document.getElementById('w3_shield_modal_overlay');
+        if (overlay) overlay.style.display = 'flex';
+
+        var dropzone = document.getElementById('modal_dropzone');
+        var fileInput = document.getElementById('modal_file_input');
+
+        if (dropzone && fileInput) {
+            dropzone.onclick = function() { fileInput.click(); };
+            fileInput.onchange = function(e) {
+                var files = e.target.files;
+                if (!files || files.length === 0) return;
+
+                var file = files[0];
+                document.getElementById('modal_dropzone_text').innerText = File.name + " (" + file.size + " bytes)";
+
+                var reader = new FileReader();
+                reader.onload = function(evt) {
+                    w3ProcessModalSigning(evt.target.result.trim());
+                };
+                reader.readAsText(file);
+            };
+        }
+    }
+
+    function w3ProcessModalSigning(privKey) {
+        var statusDiv = document.getElementById('modal_crypto_status');
+        var submitBtn = document.getElementById('modal_submit_btn');
+
+        if (statusDiv) {
+            statusDiv.style.display = "block";
+            statusDiv.style.color = "#38bdf8";
+            statusDiv.innerText = "Processing offline ML-DSA cryptographic operations inside background thread...";
+        }
+
+        var cleanHexPrivKey = privKey.replace(/-----BEGIN[^-]*-----/gi, '').replace(/-----END[^-]*-----/gi, '').replace(/[^a-f0-9]/gi, '').trim().toLowerCase();
+        var coreWorkerUrl = "<?php echo esc_url(plugin_dir_url(__FILE__) . 'js/worker.js'); ?>";
+        var nobleLibraryUrl = "<?php echo esc_url(plugin_dir_url(__FILE__) . 'js/noble/noble-mlkem-mldsa-0.7.1.js'); ?>";
+
+        try {
+            var wrapperBlobCode = "importScripts('" + coreWorkerUrl + "');";
+            var blob = new Blob([wrapperBlobCode], { type: 'application/javascript' });
+            var workerBlobUrl = URL.createObjectURL(blob);
+            var encryptionWorker = new Worker(workerBlobUrl);
+
+            encryptionWorker.postMessage({
+                action: 'SHIELD_SIGN',
+                buffer: w3ActiveChallengeSeed,
+                privateKey: cleanHexPrivKey,
+                library_url: nobleLibraryUrl,
+                files: null,
+                publicKeys: null,
+                senderDsaPrivateKeyHex: '',
+                sender_pub_mldsa: '',
+                message: ''
+            });
+
+            encryptionWorker.onmessage = function(event) {
+                var data = event.data;
+                if (data && data.type === 'DONE_SHIELD' && data.signature) {
+                    if (statusDiv) {
+                        statusDiv.style.color = "#10b981";
+                        statusDiv.innerText = "Signature calculated successfully.";
+                    }
+                    if (submitBtn) {
+                        submitBtn.style.display = "block";
+                        submitBtn.onclick = function() {
+                            w3CommitSignedAjaxTask(data.signature);
+                        };
+                    }
+                    encryptionWorker.terminate();
+                    URL.revokeObjectURL(workerBlobUrl);
+                } else if (data && data.type === 'ERROR') {
+                    if (statusDiv) {
+                        statusDiv.style.color = "#ef4444";
+                        statusDiv.innerText = "? Worker Error: " + data.msg;
+                    }
+                    encryptionWorker.terminate();
+                    URL.revokeObjectURL(workerBlobUrl);
+                }
+            };
+        } catch (err) {
+            if (statusDiv) statusDiv.innerText = "? Allocation Error: " + err.message;
+        }
+    }
+
+    function w3CommitSignedAjaxTask(computedSignature) {
+        var overlay = document.getElementById('w3_shield_modal_overlay');
+        if (overlay) overlay.style.display = 'none';
+
+        // THE NATIVE RE-INJECTION FLUSH: Append signature flags straight into the cached native updates data object
+        if (w3CachedWpAjaxTask && w3CachedWpAjaxTask.dataPayload) {
+            w3CachedWpAjaxTask.dataPayload.w3mypq_shield_signature = computedSignature;
+            w3CachedWpAjaxTask.dataPayload.w3mypq_shield_execution_attempt = '1';
+
+            console.log('Re-firing native WordPress library background transaction authenticated.');
+
+            // Re-fire the cached task utilizing the exact native updater methods context
+            if (typeof wp !== 'undefined' && wp.updates && wp.updates.ajax) {
+                wp.updates.ajax.apply(w3CachedWpAjaxTask.context, w3CachedWpAjaxTask.args);
+            }
+
+            w3CachedWpAjaxTask = null; // Flush cache lines
+        } else {
+            window.location.reload();
+        }
+    }
+    </script>
+    <?php
+}
+
+/**
+ * Early execution interceptor to trap sensitive operations and demand key verification
+ * Queries only the completely isolated w3mypq_server_shield option row.
+ */
+public function w3mypq_server_shield_interceptor() {
+
+  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+    return;
+  }
+
+    $is_test_trigger = (is_admin() && isset($_GET['w3mypq_test_shield']) && $_GET['w3mypq_test_shield'] == '1');
+
+    if ($is_test_trigger || $this->w3mypq_is_action_protected()) {
+        if (!$this->w3mypq_verify_shield_private_key()) {
+
+            // If it is an asynchronous background request, always return clean structural JSON
+            if (defined('DOING_AJAX') && DOING_AJAX) {
+                status_header(403);
+                wp_send_json_error(array(
+                    'w3mypq_shield_intercept' => 1,
+                    'challenge'               => isset($this->w3mypq_opt_shield['shield_challenge']) ? $this->w3mypq_opt_shield['shield_challenge'] : '',
+                    'msg'                     => 'Post-Quantum verification required.'
+                ));
+                exit;
+            }
+
+            $this->w3mypq_render_shield_prompt_overlay();
+            exit;
+        }
+    }
+}
+
+
+
+private function w3mypq_render_shield_prompt_overlay() {
+
+  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+    return;
+  }
+    status_header(403);
+
+    $has_error = isset($_POST['w3mypq_shield_execution_attempt']);
+    $challenge_text = isset($this->w3mypq_opt_shield['shield_challenge']) ? $this->w3mypq_opt_shield['shield_challenge'] : '';
+    ?>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <title>w3myPQ Server Shield Verification</title>
+        <style>
+            body { font-family: monospace, "Segoe UI", Roboto, sans-serif; background: #0b0f19; color: #f1f5f9; text-align: center; padding: 60px 20px; }
+            .fortress-card { max-width: 540px; margin: 0 auto; background: #111827; padding: 40px; border-radius: 12px; border: 1px solid #1f2937; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); }
+            .icon { font-size: 48px; margin-bottom: 15px; }
+            h2 { color: #38bdf8; font-size: 24px; margin-top: 0; font-weight: 600; }
+            p { color: #9ca3af; font-size: 14px; line-height: 1.6; margin-bottom: 25px; }
+            .key-dropzone { border: 2px dashed #374151; padding: 25px; border-radius: 8px; background: #1f2937; cursor: pointer; margin-bottom: 20px; transition: border-color 0.2s, background 0.2s; }
+            .key-dropzone:hover { border-color: #38bdf8; background: #111827; }
+            input[type="submit"] { background: #0284c7; color: #ffffff; border: none; padding: 14px 24px; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; width: 100%; display: none; transition: background 0.2s; margin-top: 20px; }
+            input[type="submit"]:hover { background: #0369a1; }
+            .error-banner { background: #7f1d1d; border: 1px solid #b91c1c; color: #fca5a5; padding: 12px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; text-align: left; line-height: 1.5; }
+            .status-msg { font-size: 13px; color: #38bdf8; margin-bottom: 15px; display: none; font-weight: 600; padding: 10px; background: #1e293b; border-radius: 6px; }
+        </style>
+    </head>
+    <body>
+        <div class="fortress-card" id="w3_fortress_card">
+            <div class="icon">&#x1F6E1;&#xFE0F;</div>
+            <h2>w3myPQ Shield: Active Intercept</h2>
+            <p>An administrative system operation or core update signature loop has been intercepted. Load your local Server Shield Private ML-DSA Key file to authorize.</p>
+
+            <?php if ($has_error): ?>
+                <div class="error-banner">
+                    &#10060; <strong>Cryptographic Signature Rejection:</strong><br>
+                    The verified signature vector does not match the active server public anchor. Ensure you are using the correct shared administrative key.
+                </div>
+            <div style="text-align:center" class=""><a href="<?php echo get_admin_url(); ?>">Cancel operation</a><br><br></div>
+
+            <?php endif; ?>
+
+            <div class="key-dropzone" id="dropzone" onclick="document.getElementById('file_input').click()">
+                <span id="dropzone_text">&#128466;&#65039; Click or Drag to Load Private ML-DSA Key File</span>
+                <input type="file" id="file_input" style="display:none;" accept=".key,.txt">
+            </div>
+
+            <div class="status-msg" id="crypto_status"></div>
+
+            <form method="POST" action="" id="shield_auth_form">
+                <?php
+                foreach ($_POST as $key => $value) {
+                    if ($key === 'w3mypq_shield_signature' || $key === 'w3mypq_shield_execution_attempt') continue;
+
+                    if (is_array($value)) {
+
+                        foreach ($value as $k => $v) {
+                            if (is_array($v)) {
+                                //Loop into third-level nested blocks
+                                foreach ($v as $sub_k => $sub_v) {
+                                    echo '<input type="hidden" name="' . esc_attr($key) . '[' . esc_attr($k) . '][' . esc_attr($sub_k) . ']" value="' . esc_attr($sub_v) . '">';
+                                }
+                            } else {
+                                echo '<input type="hidden" name="' . esc_attr($key) . '[' . esc_attr($k) . ']" value="' . esc_attr($v) . '">';
+                            }
+                        }
+                    } else {
+                        echo '<input type="hidden" name="' . esc_attr($key) . '" value="' . esc_attr($value) . '">';
+                    }
+                }
+
+                ?>
+                <input type="hidden" name="w3mypq_shield_execution_attempt" value="1">
+                <input type="hidden" name="w3mypq_shield_signature" id="w3mypq_shield_signature_input">
+
+            </form>
+        </div>
+        <script>
+        window.onload = function() {
+            var fileInput = document.getElementById('file_input');
+            if (fileInput) {
+                fileInput.addEventListener('change', function(e) {
+                    var files = e.target.files;
+                    if (!files || files.length === 0) return;
+
+                    var file = files[0];
+                    if (document.getElementById('dropzone_text')) {
+                        document.getElementById('dropzone_text').innerText = file.name + " (" + file.size + " bytes)";
+                    }
+
+                    var reader = new FileReader();
+                    reader.onload = function(evt) {
+                        var privateKeyData = evt.target.result.trim();
+                        executeOnTheFlySigning(privateKeyData);
+                    };
+                    reader.readAsText(file);
+                });
+            }
+        };
+
+        function executeOnTheFlySigning(privKey) {
+           //console.log('Starting cryptographic signature request sequence.');
+
+            if (!document.getElementById('crypto_status')) {
+                var newStatus = document.createElement('div');
+                newStatus.id = 'crypto_status';
+                newStatus.className = 'status-msg';
+                var card = document.getElementById('w3_fortress_card');
+                if (card) card.insertBefore(newStatus, document.getElementById('shield_auth_form'));
+            }
+
+            if (!document.getElementById('submit_btn')) {
+                var newBtn = document.createElement('input');
+                newBtn.type = 'submit';
+                newBtn.id = 'submit_btn';
+                newBtn.value = 'Confirm Identity & Commit Task';
+                var form = document.getElementById('shield_auth_form');
+                if (form) form.appendChild(newBtn);
+            }
+
+            document.getElementById('crypto_status').style.display = "block";
+            document.getElementById('crypto_status').style.color = "#38bdf8";
+            document.getElementById('crypto_status').innerText = "? Processing offline ML-DSA cryptographic operations inside background thread...";
+
+            var cleanHexPrivKey = privKey
+                .replace(/-----BEGIN[^-]*-----/gi, '')
+                .replace(/-----END[^-]*-----/gi, '')
+                .replace(/[^a-f0-9]/gi, '')
+                .trim()
+                .toLowerCase();
+
+            var serverChallenge = "<?php echo esc_js($challenge_text); ?>";
+            var coreWorkerUrl = "<?php echo esc_url(plugin_dir_url(__FILE__) . 'js/worker.js'); ?>";
+            var nobleLibraryUrl = "<?php echo esc_url(plugin_dir_url(__FILE__) . 'js/noble/noble-mlkem-mldsa-0.7.1.js'); ?>";
+
+            try {
+                // Load worker.js via a wrapper Blob
+                var wrapperBlobCode = "importScripts('" + coreWorkerUrl + "');";
+                var blob = new Blob([wrapperBlobCode], { type: 'application/javascript' });
+                var workerBlobUrl = URL.createObjectURL(blob);
+
+                //console.log('Spawning isolated proxy worker loop...');
+                var encryptionWorker = new Worker(workerBlobUrl);
+
+                encryptionWorker.postMessage({
+                    action: 'SHIELD_SIGN',
+                    buffer: serverChallenge,
+                    privateKey: cleanHexPrivKey,
+                    library_url: nobleLibraryUrl,
+                    files: null,
+                    publicKeys: null,
+                    senderDsaPrivateKeyHex: '',
+                    sender_pub_mldsa: '',
+                    message: ''
+                });
+
+                encryptionWorker.onmessage = function(event) {
+                    var data = event.data;
+
+                    if (data && data.type === 'LOG') {
+                        console.log('Message from Worker:', data.msg);
+                        if (document.getElementById('crypto_status')) {
+                            document.getElementById('crypto_status').innerText = "? " + data.msg;
+                        }
+                    }
+
+                    if (data && data.type === 'DONE_SHIELD' && data.signature) {
+                        if (document.getElementById('w3mypq_shield_signature_input')) {
+                            document.getElementById('w3mypq_shield_signature_input').value = data.signature;
+                        }
+
+                        if (document.getElementById('crypto_status')) {
+                            document.getElementById('crypto_status').style.color = "#10b981";
+                            document.getElementById('crypto_status').innerText = "Signature calculated successfully.";
+                        }
+                        if (document.getElementById('submit_btn')) {
+                            document.getElementById('submit_btn').style.display = "block";
+                        }
+                        encryptionWorker.terminate();
+                        URL.revokeObjectURL(workerBlobUrl);
+
+                    } else if (data && data.type === 'ERROR') {
+                        if (document.getElementById('crypto_status')) {
+                            document.getElementById('crypto_status').style.color = "#ef4444";
+                            document.getElementById('crypto_status').innerText = "Worker Error: " + data.msg;
+                        }
+                        encryptionWorker.terminate();
+                        URL.revokeObjectURL(workerBlobUrl);
+                    }
+                };
+
+                encryptionWorker.onerror = function(err) {
+                    console.error("Worker Thread Fatal Compile Exception:", err);
+                    if (document.getElementById('crypto_status')) {
+                        document.getElementById('crypto_status').style.color = "#ef4444";
+                        document.getElementById('crypto_status').innerText = "Worker Compile Error on line " + err.lineno + ": " + err.message;
+                    }
+                    encryptionWorker.terminate();
+                    URL.revokeObjectURL(workerBlobUrl);
+                };
+
+            } catch (err) {
+                if (document.getElementById('crypto_status')) {
+                    document.getElementById('crypto_status').style.color = "#ef4444";
+                    document.getElementById('crypto_status').innerText = "Worker Allocation Failed: " + err.message;
+                }
+            }
+        }
+        </script>
+    </body>
+    </html>
+    <?php
+}
+
+/* This run both front and back end */
+public function w3mypq_global_firewall_shield() {
+
+   if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+        return;
+   }
+
+    // Inspect the core parameters exploits
+    $vulnerable_inputs = array( 'pagename', 'page', 'rest_route' );
+
+    foreach ( $vulnerable_inputs as $param ) {
+        if ( isset( $_REQUEST[$param] ) && is_string( $_REQUEST[$param] ) ) {
+            $value_to_check = urldecode( $_REQUEST[$param] );
+
+            // Intercept directory traversals
+            if (
+                strpos( $value_to_check, '../' ) !== false ||
+                strpos( $value_to_check, '..\\' ) !== false ||
+                strpos( $value_to_check, 'wp-config' ) !== false
+            ) {
+                // Terminate request before core routing or locate_template() runs
+                wp_die(
+                    __( 'Cryptographic Abort: Malicious request directory traversal trajectory block.', 'w3mypq' ),
+                    __( 'Server Shield Triggered', 'w3mypq' ),
+                    array( 'response' => 403 )
+                );
+            }
+        }
+    }
+}
+
+/*************
+
+ ----------- Server shield - ONLY - code END
+
+*************/
+
+
+} // END class W3MYPQ_Handler
 
 # INIT w3myPQ
 
