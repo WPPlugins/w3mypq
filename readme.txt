@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.2.3
+Stable tag: 3.2.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -146,6 +146,12 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.2.4 =
+* Release Date: 04 October 2026
+* Upgrade: Added dedicated option `Protect Admin Profiles` to toggle `Ghost Rider Server Shield` protection whenever an Administrator executes profile updates.
+* Fix: Prevented `Ghost Rider Server Shield` action triggers from locking out standard, non-administrative user profile saves.
+* Note about PQ shield: Should we add the Proactive Bootstrap File Integrity Scanner to check for hidden .user.ini malware drops next?
 
 = 3.2.3 =
 * Release Date - 02 Oct, 2026 *

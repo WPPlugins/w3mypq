@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Post-quantum encryption, decryption, ML-KEM, AES-GCM, ML-DSA, file sharing, keys vault, and WordPress shield.
- * Version: 3.2.3
+ * Version: 3.2.4
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -62,7 +62,7 @@ class W3MYPQ_Handler {
         add_action( 'user_profile_update_errors', array( $this, 'w3mypq_validate_and_save_profile_keys' ), 10, 3 );
 
         add_action( 'send_headers', array( $this, 'w3mypq_inject_defensive_http_headers' ) );
-        
+
         $this->w3mypq_opt = (!empty( get_option('w3mypq_options') )) ? get_option('w3mypq_options') : array();
 
         // Server Shield logic
@@ -94,6 +94,7 @@ class W3MYPQ_Handler {
         if ( $this->should_load() ) {
 
             // Enqueue the Noble PQC Compiled library
+            // Same need to be more below on wp_localize_script
             wp_enqueue_script(
                 'noble-pq-final',
                 //W3MYPQ_PLUGIN_URL . 'js/noble/noble-mlkem-mldsa-0.6.1.js',
@@ -258,7 +259,7 @@ function w3mypq_enqueue_style() {
     $path = $upload_dir['basedir'] . '/w3mypq_vault/';
 
     if ( is_dir($path) ) {
- 
+
        // Isolate the retention hours setting (fall back to 48 hours if empty)
       $retention_hours = isset( $this->w3mypq_opt['file_retention'] ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
       $expiration_threshold = $retention_hours * HOUR_IN_SECONDS;
@@ -457,7 +458,8 @@ register_rest_route('w3mypq/v1', '/get-sender-key', array(
 ));
 
 
-  // Endpoint for BPQ (BennyPQ)
+  // Endpoint for BPQ (BennyPQ) START
+
   // NOTE: '__return_true' is used intentionally
   // Cryptographic (ML-DSA sign) challenge validation instead of WordPress login states.
 register_rest_route('w3mypq/v1', '/share-payload', array(
@@ -1269,8 +1271,8 @@ public function handle_encrypted_upload( $request ) {
             }
             // --- END CONSOLIDATED STORAGE TRACKING LOG ---
 
-            // Is $w3mypq_options data mapping array is valid before checking the index? Fallback to 48
-            $retention_hours = ( isset( $this->w3mypq_opt['file_retention'] ) && ! empty( $this->w3mypq_opt['file_retention'] ) ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
+            // Is $this->w3mypq_opt data mapping array is valid before checking the index? Fallback to 48
+            $retention_hours = ( ! empty( $this->w3mypq_opt['file_retention'] ) ) ? absint( $this->w3mypq_opt['file_retention'] ) : 48;
             $expiration_seconds = $retention_hours * HOUR_IN_SECONDS;
 
             // Replaced update_option with dynamic transient key (36 characters total length)
@@ -1344,7 +1346,7 @@ public function get_wp_users( $request ) {
     }
 
     // Fetch user preferences, falling back safely to 10 if empty
-    $max_allowed_recipients = isset( $this->w3mypq_opt['max_recipients'] ) ? absint( $this->w3mypq_opt['max_recipients'] ) : 10;
+    $max_allowed_recipients = (! empty( $this->w3mypq_opt['max_recipients'] ) ) ? absint( $this->w3mypq_opt['max_recipients'] ) : 10;
 
     if ( count( $uidsAry ) > $max_allowed_recipients ) {
         $uidsAry = array_slice( $uidsAry, 0, $max_allowed_recipients );
@@ -1722,6 +1724,16 @@ public function get_wp_users( $request ) {
             }
         }
 
+        if (isset($input['shield_admin_profile'])) {
+
+          $sanitized['shield_admin_profile'] = intval($input['shield_admin_profile']);
+        }
+
+        if (isset($input['shield_admin_profile_all_users'])) {
+
+          $sanitized['shield_admin_profile_all_users'] = intval($input['shield_admin_profile_all_users']);
+        }
+
 
         return $sanitized;
     }
@@ -2020,8 +2032,11 @@ public function w3mypq_render_shield_page() {
 
     // Process option saves exclusively to our dedicated option row
     if (isset($_POST['w3mypq_save_shield_settings']) && check_admin_referer('w3mypq_shield_nonce_action', 'w3mypq_shield_nonce')) {
-        $this->w3mypq_opt_shield['shield_active']     = isset($_POST['shield_active']) ? 1 : 0;
-        $this->w3mypq_opt_shield['shield_public_key'] = isset($_POST['shield_public_key']) ? sanitize_textarea_field(preg_replace('/[^a-fA-F0-9]/', '', $_POST['shield_public_key'])) : '';
+        $this->w3mypq_opt_shield['shield_active']        = isset($_POST['shield_active']) ? 1 : 0;
+        $this->w3mypq_opt_shield['shield_public_key']    = isset($_POST['shield_public_key']) ? sanitize_textarea_field(preg_replace('/[^a-fA-F0-9]/', '', $_POST['shield_public_key'])) : '';
+        $this->w3mypq_opt_shield['shield_admin_profile'] = isset($_POST['shield_admin_profile']) ? 1 : 0;
+        $this->w3mypq_opt_shield['shield_admin_profile_all_users'] = isset($_POST['shield_admin_profile_all_users']) ? 1 : 0;
+
 
         // Save using the isolated database token key row
         update_option('w3mypq_server_shield', $this->w3mypq_opt_shield);
@@ -2072,6 +2087,14 @@ public function w3mypq_render_shield_page() {
                             <p class="description"><?php _e('The <b>ML-DSA Public Key</b> anchor (generated using w3myPQ or BPQ (\'Get keys\' screen) for this scope and pasted here without boundaries) is used explicitly by admins for validation routines. <br><b>Important:</b> Note that authorizing tasks will require providing the corresponding ML-DSA Private Key. Consequently, admins must possess this Private Key or disable the tool before operating within the WordPress admin dashboard.<br>You can disable this until you are operating as an admin, then re-enable it when you are no longer performing WordPress admin update tasks or manual installations.', 'w3mypq'); ?></p>
                         </td>
                     </tr>
+                    <tr>
+                      <th scope="row"><label for="shield_admin_profile"><?php _e('Protect Admin Profiles', 'w3mypq'); ?></label></th>
+                       <td>
+                        <p class="description"><input type="checkbox" id="shield_admin_profile" name="shield_admin_profile" value="1" <?php checked(!empty($this->w3mypq_opt_shield['shield_admin_profile']), 1); ?>><?php _e(' Require an ML-DSA challenge when updating user\'s profiles (profile.php or user-edit.php). <b>Note that if this option is not enabled</b>, the \'ML-DSA challenge when updating profile for all users\' will not be triggered, even if it is active.', 'w3mypq'); ?></p>
+                        <p class="description"><input type="checkbox" id="shield_admin_profile_all_users" name="shield_admin_profile_all_users" value="1" <?php checked(!empty($this->w3mypq_opt_shield['shield_admin_profile_all_users']), 1); ?>><?php _e(' Require an ML-DSA challenge when updating profile for all users.<br>This will not be triggered if the above option is disabled.', 'w3mypq'); ?></p>
+                       </td>
+                   </tr>
+
                 </tbody>
             </table>
 
@@ -2087,7 +2110,7 @@ private function w3mypq_verify_shield_private_key() {
     }
 
     // SHORT-LIVED BYPASS WINDOW: Check if the administrator authorized an action within the last 5 seconds
-   
+
     $last_auth_time = isset($this->w3mypq_opt_shield['last_auth_timestamp']) ? intval($this->w3mypq_opt_shield['last_auth_timestamp']) : 0;
 
     // If the time diff is less than 5 seconds, let the concurrent AJAX chain pass automatically!
@@ -2158,7 +2181,8 @@ private function w3mypq_verify_shield_private_key() {
  */
 
 private function w3mypq_is_action_protected() {
-    if (!is_admin()) {
+
+    if ( !is_admin() OR empty($this->w3mypq_opt_shield['shield_admin_profile']) ) {
         return false;
     }
 
@@ -2211,6 +2235,39 @@ private function w3mypq_is_action_protected() {
         'options',
     );
 
+    // Shield on profile update for common users and admins
+     if ( 'update' === $current_action && isset( $GLOBALS['pagenow'] ) )
+     {
+         $current_page = $GLOBALS['pagenow'];
+          if ( 'profile.php' === $current_page || 'user-edit.php' === $current_page ) {
+
+
+            $target_user_id = isset( $_REQUEST['user_id'] ) ? absint( $_REQUEST['user_id'] ) : get_current_user_id();
+            $target_user_object = get_user_by( 'ID', $target_user_id );
+            $current_primary_role = ! empty( $target_user_roles ) ? $target_user_roles[0] : '';
+
+            if ( $target_user_object ) {
+                $target_user_roles = (array) $target_user_object->roles;
+
+                // Force the shield ONLY if the profile being updated is an Administrator
+                if ( in_array( 'administrator', $target_user_roles, true ) ) {
+                    return true;
+                }
+
+                if ( ! empty( $incoming_new_role ) && $incoming_new_role !== $current_primary_role ) {
+                  // Force the post-quantum signature challenge if changing role
+                    return true;
+                }
+            }
+
+            if ( ! empty($this->w3mypq_opt_shield['shield_admin_profile_all_users']) OR current_user_can( 'manage_options' ) && ! empty($this->w3mypq_opt_shield['shield_admin_profile']) ) {
+              return true;
+            }
+
+            return false; // Bypass the shield challenge loop for common (or all) profile updates
+          }
+     }
+
     if (in_array($current_action, $protected_targets)) {
         return true;
     }
@@ -2240,10 +2297,10 @@ private function w3mypq_is_action_protected() {
  */
 public function w3mypq_inject_admin_shield_modal_assets() {
     if (!is_admin()) return;
-    
+
   if ( empty($this->w3mypq_opt_shield['shield_active']) ){
-		return;
-	}
+    return;
+  }
 
     $challenge_text = isset($this->w3mypq_opt_shield['shield_challenge']) ? $this->w3mypq_opt_shield['shield_challenge'] : '';
     ?>
@@ -2424,9 +2481,9 @@ public function w3mypq_inject_admin_shield_modal_assets() {
  */
 public function w3mypq_server_shield_interceptor() {
 
-	if ( empty($this->w3mypq_opt_shield['shield_active']) ){
-		return;
-	}
+  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+    return;
+  }
 
     $is_test_trigger = (is_admin() && isset($_GET['w3mypq_test_shield']) && $_GET['w3mypq_test_shield'] == '1');
 
@@ -2454,9 +2511,9 @@ public function w3mypq_server_shield_interceptor() {
 
 private function w3mypq_render_shield_prompt_overlay() {
 
-	if ( empty($this->w3mypq_opt_shield['shield_active']) ){
-		return;
-	}
+  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+    return;
+  }
     status_header(403);
 
     $has_error = isset($_POST['w3mypq_shield_execution_attempt']);
