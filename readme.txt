@@ -4,7 +4,7 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.2.4
+Stable tag: 3.2.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -147,8 +147,16 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 3.2.5 =
+* Release Date: 06 Oct 2026
+* Fixed: Updated wp-w3mypq.php to check from the very start that the BPQ payload does not exceed the $daily_quota, preventing the user's daily quota from being prematurely exhausted. 
+* Note: BennyPQ (BPQ) has been updated to the latest version, 3.2.6. This release adds an option to configure chunk size and allows loading an ML-DSA key from any input, including the CinciaKeys Vault, into the Ghost Files Share panel. See https://www.axew3.com/w3/bennypq/
+* Fixed: The interface hints for the BPQ Share Panel to make it clearer and simpler.
+* Various minor fixes across the entire plugin, including adjustments to the default w3mypq.css to properly display the entire CinciaKeys Vault on small screens, and the w3mypq_body.html.
+* Fixed: Ghost Rider for a strict context-aware Privilege Escalation Wall that forces an ML-DSA challenge whenever any request attempts a user role modification and the option is active.
+
 = 3.2.4 =
-* Release Date: 04 October 2026
+* Release Date: 04 Oct 2026
 * Upgrade: Added dedicated option `Protect Admin Profiles` to toggle `Ghost Rider Server Shield` protection whenever an Administrator executes profile updates.
 * Fix: Prevented `Ghost Rider Server Shield` action triggers from locking out standard, non-administrative user profile saves.
 * Note about PQ shield: Should we add the Proactive Bootstrap File Integrity Scanner to check for hidden .user.ini malware drops next?

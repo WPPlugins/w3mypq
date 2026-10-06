@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Post-quantum encryption, decryption, ML-KEM, AES-GCM, ML-DSA, file sharing, keys vault, and WordPress shield.
- * Version: 3.2.4
+ * Version: 3.2.5
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -74,7 +74,7 @@ class W3MYPQ_Handler {
 
         $this->w3mypq_opt_shield = (!empty( get_option('w3mypq_server_shield') )) ? get_option('w3mypq_server_shield') : array();
 
-       if ( ! empty($this->w3mypq_opt_shield['shield_active']) ){
+       if ( ! empty($this->w3mypq_opt_shield['shield_active']) && is_admin() ){
         add_action('plugins_loaded', array($this, 'w3mypq_server_shield_interceptor'), 1);
         add_action('plugins_loaded', array( $this, 'w3mypq_global_firewall_shield'));
        }
@@ -544,9 +544,18 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         return new WP_Error('invalid_metadata', 'Malformed metadata payload.', array('status' => 400));
     }
 
-    $upload_id = sanitize_key($metadata['upload_id']);
-    $total_chunks = intval($metadata['total_chunks']);
-    $sender_login = sanitize_text_field($metadata['sender']);
+    $upload_id = empty($metadata['upload_id']) ? false : sanitize_key($metadata['upload_id']);
+    $total_chunks = empty($metadata['total_chunks']) ? false : intval($metadata['total_chunks']);
+    // If it is an old BPQ version, maybe the var 'total_bytes' is not set
+    $total_bytes = isset($metadata['total_bytes']) ? intval($metadata['total_bytes']) : 0;
+    $sender_login = empty($metadata['sender']) ? false : sanitize_text_field($metadata['sender']);
+
+    if( !$upload_id OR !$total_chunks OR !$sender_login OR $total_bytes < 1 ){
+        return new WP_REST_Response(array(
+        'status'  => 'error',
+        'message' => 'Security Abort: Missing Data.'
+        ), 401);
+    }
 
     $user = (is_email($sender_login))
         ? get_user_by('email', sanitize_email($sender_login))
@@ -598,7 +607,9 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         $transient_key = 'w3mypq_quota_user_' . $user->ID;
         $current_quota = intval(get_transient($transient_key));
 
-        if (($current_quota + $incoming_size) > $daily_quota) {
+        // Check also that the payload does not exceed the $daily_quota from the start so as not to exhaust the user's daily quota.
+        // total_bytes sent by BPQ since 3.2.6
+        if ( ($current_quota + $total_bytes) > $daily_quota OR ($current_quota + $incoming_size) > $daily_quota ) {
 
          $upload_dir = wp_upload_dir();
          $user_salt = md5($sender_login);
@@ -606,9 +617,15 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
 
           $wp_filesystem->delete( $temp_assembly_dir, true );
 
+          if ( ($current_quota + $total_bytes) > $daily_quota ){
+           $msg = 'Security Abort: The payload exceeds your daily upload quota.';
+          } else {
+           $msg = 'Security Abort: You have exceeded your daily upload quota.';
+          }
+
             return new WP_REST_Response(array(
                 'status'  => 'error',
-                'message' => 'Security Abort: You have exceeded your daily upload quota.'
+                'message' => $msg
             ), 403);
         }
         set_transient($transient_key, $current_quota + $incoming_size, DAY_IN_SECONDS);
@@ -1521,7 +1538,7 @@ public function get_wp_users( $request ) {
 
     public function w3mypq_section_text_custom_vars_callback() {
         echo '<p>' . __( 'Prevents network sniffers from analyzing traffic by using standard, predictable variable names.<br>Disguise cryptographic sharing links to bypass high-level network analysis tools.', 'w3mypq' ) . '</p>';
-        echo '<p>' . __( 'Note: Ensure your custom variable names do not conflict with WordPress Reserved Terms.<br>Using reserved terms can cause critical query or routing issues. See Reserved Terms: <a href="https://codex.wordpress.org/Reserved_Terms" target="_blank">WordPress Reserved Terms</a><br> Allowed: <b>a-z, 0-9, underscores _ and hyphens -</b>', 'w3mypq' ) . '</p>';
+        echo '<p>' . __( 'Note: Ensure your custom variable names do not conflict with WordPress Reserved Terms or variables used by other plugins.<br>Using reserved terms can cause critical query or routing issues. See Reserved Terms: <a href="https://codex.wordpress.org/Reserved_Terms" target="_blank">WordPress Reserved Terms</a><br> Allowed: <b>a-z, 0-9, underscores _ and hyphens -</b>', 'w3mypq' ) . '</p>';
         echo '<p>' . __( '<b>Note: Changing these settings will invalidate all previously emailed links using the old values.</b>', 'w3mypq' ) . '</p>';
 
     }
@@ -1893,8 +1910,8 @@ public function get_wp_users( $request ) {
       echo '<input type="url" name="w3mypq_options[vault_url]" value="' . esc_attr( $val ) . '" class="regular-text code" placeholder="https://example.com/my_page/" /> ';
       echo '<p class="description">' . __( 'Note: <b>Leave this setting blank to disable the BPQ endpoint.</b>', 'w3mypq' ) . '</p>';
       echo '<p class="description">' . __( 'Note: Setting this value is mandatory if you and your users are utilizing the <a href="https://www.axew3.com/w3/bennypq/" target="_blank">BPQ standalone as HTML client</a> to share ghost files.', 'w3mypq' ) . '</p>';
-      echo '<p class="description">' . __( 'Specify the exact, absolute URL of the page where you deployed the <b>[w3mypq_short]</b> shortcode.', 'w3mypq' ) . '</p>';
-      echo '<p class="description">' . __( 'This URL will be used to structure all email download links. Ex: https://mysite.com/sample-page/', 'w3mypq' ) . '</p>';
+      echo '<p class="description">' . __( 'Specify the exact, absolute URL of the page where you deployed the <b>[w3mypq_short]</b> shortcode. This URL will be used to structure all email download links. Ex: https://mysite.com/sample-page/', 'w3mypq' ) . '</p>';
+      //echo '<p class="description">' . __( 'This URL will be used to structure all email download links. Ex: https://mysite.com/sample-page/', 'w3mypq' ) . '</p>';
       echo '<p class="description">' . __( 'Note: Permalinks <b>must not be set to "Plain" for BPQ file sharing to work.</b>', 'w3mypq' ) . '</p>';
 
     }
@@ -2190,7 +2207,7 @@ private function w3mypq_is_action_protected() {
      $target_param = $_REQUEST['pagename'] ?? $_REQUEST['page'];
       if ( is_string( $target_param ) && ( strpos( $target_param, '../' ) !== false || strpos( $target_param, '..\\' ) !== false ) ) {
         // Immediate termination on any path traversal syntax attempt
-        wp_die( 'Security Abort: Malicious request trajectory detected.', '', array( 'response' => 403 ) );
+        wp_die( 'Security Abort: Request trajectory detected.', '', array( 'response' => 403 ) );
       }
      }
 
@@ -2239,8 +2256,8 @@ private function w3mypq_is_action_protected() {
      if ( 'update' === $current_action && isset( $GLOBALS['pagenow'] ) )
      {
          $current_page = $GLOBALS['pagenow'];
-          if ( 'profile.php' === $current_page || 'user-edit.php' === $current_page ) {
-
+          if ( 'profile.php' === $current_page || 'user-edit.php' === $current_page )
+          {
 
             $target_user_id = isset( $_REQUEST['user_id'] ) ? absint( $_REQUEST['user_id'] ) : get_current_user_id();
             $target_user_object = get_user_by( 'ID', $target_user_id );
@@ -2254,8 +2271,16 @@ private function w3mypq_is_action_protected() {
                     return true;
                 }
 
+                if ( isset( $_POST['role'] ) && is_string( $_POST['role'] ) ) {
+                     $incoming_new_role = sanitize_key( $_POST['role'] );
+
+                    if ( ! empty( $incoming_new_role ) && $incoming_new_role !== $current_primary_role ) {
+                         return true;
+                    }
+                }
+
+                // Force the post-quantum signature challenge if changing role
                 if ( ! empty( $incoming_new_role ) && $incoming_new_role !== $current_primary_role ) {
-                  // Force the post-quantum signature challenge if changing role
                     return true;
                 }
             }
@@ -2296,9 +2321,8 @@ private function w3mypq_is_action_protected() {
  * into all administrative workspace footers seamlessly.
  */
 public function w3mypq_inject_admin_shield_modal_assets() {
-    if (!is_admin()) return;
 
-  if ( empty($this->w3mypq_opt_shield['shield_active']) ){
+  if ( !is_admin() OR empty($this->w3mypq_opt_shield['shield_active']) ){
     return;
   }
 
@@ -2340,7 +2364,7 @@ public function w3mypq_inject_admin_shield_modal_assets() {
                         return originalWpUpdatesAjax.apply(this, arguments);
                     }
 
-                    console.log('Post-Quantum Shield: intercepted native action:', action);
+                    //console.log('Post-Quantum Shield: intercepted native action:', action);
 
                     // Cache the original method parameters precisely so we can resume later
                     w3CachedWpAjaxTask = {
@@ -2359,7 +2383,7 @@ public function w3mypq_inject_admin_shield_modal_assets() {
                     }
                     return null;
                 };
-                console.log('w3myPQ Shield: WordPress Native updates.ajax pipeline wrapped successfully.');
+                //console.log('w3myPQ Shield: WordPress Native updates.ajax pipeline wrapped successfully.');
             }
         });
     })();
@@ -2439,14 +2463,14 @@ public function w3mypq_inject_admin_shield_modal_assets() {
                 } else if (data && data.type === 'ERROR') {
                     if (statusDiv) {
                         statusDiv.style.color = "#ef4444";
-                        statusDiv.innerText = "? Worker Error: " + data.msg;
+                        statusDiv.innerText = "Worker Error: " + data.msg;
                     }
                     encryptionWorker.terminate();
                     URL.revokeObjectURL(workerBlobUrl);
                 }
             };
         } catch (err) {
-            if (statusDiv) statusDiv.innerText = "? Allocation Error: " + err.message;
+            if (statusDiv) statusDiv.innerText = "Allocation Error: " + err.message;
         }
     }
 
@@ -2459,7 +2483,7 @@ public function w3mypq_inject_admin_shield_modal_assets() {
             w3CachedWpAjaxTask.dataPayload.w3mypq_shield_signature = computedSignature;
             w3CachedWpAjaxTask.dataPayload.w3mypq_shield_execution_attempt = '1';
 
-            console.log('Re-firing native WordPress library background transaction authenticated.');
+            //console.log('Re-firing native WordPress library background transaction authenticated.');
 
             // Re-fire the cached task utilizing the exact native updater methods context
             if (typeof wp !== 'undefined' && wp.updates && wp.updates.ajax) {

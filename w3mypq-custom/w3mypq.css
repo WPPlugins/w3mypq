@@ -112,7 +112,11 @@ background-color:#f1f1f2;
 }
 
 .mlkem-dsa-loaded,.mlkem-dsa-loaded-pub{
-  color:#4BEA43;
+  color:#0059d6;
+  font-weight:900;
+}
+.mlkem-dsa-NOTloaded{
+	display:none;
 }
 
 .wrapGenCryptoKeys,.wrapGenCryptoMLKEMKeys{
@@ -821,6 +825,7 @@ display: flex;
 flex-direction: column;
 box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
 flex-shrink: 0;
+margin-bottom:40px;
 }
 
 .cinciaKeysTabsHeader{
@@ -870,7 +875,7 @@ display: flex;
 flex-direction: column;
 gap: 20px;
 text-align:center;
-margin-bottom:40px;
+margin-bottom:50px;
 }
 
 
