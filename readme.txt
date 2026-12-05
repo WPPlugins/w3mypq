@@ -4,13 +4,13 @@ Donate link: http://www.paypal.me/alessionanni/
 Tags: encryption, post quantum, file, sharing
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 3.2.5
+Stable tag: 3.2.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: w3mypq
 
-Quantum-ready file encryption and sharing for WordPress using modern cryptographic standards and client-side encryption.
+Quantum-ready file encryption and sharing for WordPress using modern cryptographic standards NIST 5 and client-side encryption.
 
 == Description ==
 
@@ -146,6 +146,14 @@ or
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/a1feae95-f00f-4be8-a573-e79d658998e5)
 
 == Changelog ==
+
+= 3.2.6 =
+* Release Date: 09 Oct 2026
+Fix: Update `wp-w3mypq.php` (and `w3mypq.js` ) to check that the full payload does not exceed the remaining daily quota, so as to prevent exhausting it unnecessarily, within the w3myPQ flow (previously only applied to BPQ endpoint).
+Note: If the `w3mypq.js` file is not updated due to browser caching, the `wp-w3mypq.php` code will fall back to its previous behavior, exhausting the user's quota in the event of a large and then failed payload.
+Security: Fix `function w3mypq_handle_incoming_rest_payload` on `wp-w3mypq.php`, avoid to send an empty metadata field to trigger a true match against an empty or expired database transient token.
+UI-Fix: Added server-response alert message handling to the Php send_emails callback inside `w3mypq.js`.
+Default theme: Set drawer element `.w3mypq-trigger` as - display:none; - by default into `w3mypq.css`.
 
 = 3.2.5 =
 * Release Date: 06 Oct 2026

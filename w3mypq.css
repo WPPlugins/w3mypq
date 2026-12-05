@@ -708,6 +708,7 @@ box-sizing: border-box;
 }
 
 .w3mypq-trigger {
+	  display:none;
     position: fixed;
     right: 28px;
     bottom: 25px;

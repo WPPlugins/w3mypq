@@ -3,7 +3,7 @@
  * Plugin Name: w3mypq
  * Plugin URI: http://www.axew3.com/w3
  * Description: Post-quantum encryption, decryption, ML-KEM, AES-GCM, ML-DSA, file sharing, keys vault, and WordPress shield.
- * Version: 3.2.5
+ * Version: 3.2.6
  * Author: axewww
  * Author URI: http://www.axew3.com
  * License: GPLv2 or later
@@ -639,7 +639,7 @@ public function w3mypq_handle_incoming_rest_payload(WP_REST_Request $request) {
         $provided_token = isset($metadata['w3_session_token']) ? sanitize_text_field($metadata['w3_session_token']) : '';
         $stored_token = get_transient($w3_session_key);
 
-        if (empty($stored_token) || $stored_token !== $provided_token) {
+        if ( empty($stored_token) || empty($provided_token) || $stored_token !== $provided_token ) {
             return new WP_REST_Response(array(
                 'status'  => 'error',
                 'message' => 'Security Abort: Invalid or expired upload tracking session.'
@@ -1131,6 +1131,8 @@ public function handle_encrypted_upload( $request ) {
     $raw_file  = $files['w3_encrypted_payload'];
     $permalink = isset( $params['w3_mypqPermalink'] ) ? esc_url_raw( $params['w3_mypqPermalink'] ) : home_url();
     $uid       = absint( get_current_user_id() );
+    // Set to 0 by default, so if it not exist it will exhaust the user's daily quota, behaving exactly as it did before.
+    $totPayload_size = !empty( $params['totPayload_size'] ) ? intval( $params['totPayload_size'] ) : 0;
 
     // Extract Chunk Metadata Parameters Safely
     $file_uuid    = isset( $params['file_uuid'] ) ? sanitize_key( $params['file_uuid'] ) : '';
@@ -1152,7 +1154,6 @@ public function handle_encrypted_upload( $request ) {
     if ( $uid > 0 ) {
         $daily_quota_setting_mb = isset( $this->w3mypq_opt['daily_quota'] ) ? absint( $this->w3mypq_opt['daily_quota'] ) : 20;
 
-        if ( $daily_quota_setting_mb > 0 ) {
             $quota_max_allowed_bytes = $daily_quota_setting_mb * 1024 * 1024;
 
             $quota_tracking_transient_key = 'w3mypq_quota_user_' . $uid;
@@ -1171,6 +1172,25 @@ public function handle_encrypted_upload( $request ) {
                 $is_quota_exceeded = ( $current_usage_bytes_logged + $total_file_size ) > $quota_max_allowed_bytes;
             } else {
                 $is_quota_exceeded = ( $current_usage_bytes_logged + $current_chunk_size ) > $quota_max_allowed_bytes;
+            }
+
+            // Check that the full payload does not exceed the remaining quota so as to prevent exhausting it with a failed upload.
+
+            $current_usage_bytes_logged = round($current_usage_bytes_logged / 1048576, 2);
+            $totPayload_size = round($totPayload_size / 1048576, 2);
+
+            $remaining_quota = $daily_quota_setting_mb - $current_usage_bytes_logged;
+
+            if ( $totPayload_size > $remaining_quota )
+            {
+             return new WP_Error(
+              'file_too_big',
+                sprintf(
+                   __( 'Security error: The file dimension exceeded your daily storage allocation limit. Remaining upload bandwidth for today: %s.', 'w3mypq' ),
+                        size_format( max( 0, $quota_max_allowed_bytes - $current_usage_bytes_logged ) )
+                ),
+                    array( 'status' => 403 )
+             );
             }
 
             if ( $current_usage_bytes_logged >= $quota_max_allowed_bytes || $is_quota_exceeded ) {
@@ -1200,7 +1220,6 @@ public function handle_encrypted_upload( $request ) {
                 $current_usage_bytes_logged + $current_chunk_size,
                 $remaining_ttl
             );
-        }
     }
     // --- END OF DAILY USER QUOTA CHECK BLOCK ---
 
